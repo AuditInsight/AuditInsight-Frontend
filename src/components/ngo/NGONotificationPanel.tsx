@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Bell, CheckCheck, X } from "lucide-react";
 import type { NGONotification, FlagSeverity } from "@/types/ngo";
 
@@ -9,6 +9,10 @@ interface Props {
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
   onDismiss: (id: string) => void;
+  /** Extra items shown above the audit alerts, e.g. documents waiting for your signature. */
+  topSlot?: ReactNode;
+  /** Hides the "no audit flags" message when the top slot already has something to show. */
+  topSlotHasItems?: boolean;
 }
 
 const SEVERITY_CONFIG: Record<FlagSeverity, { color: string; bg: string; border: string; dot: string }> = {
@@ -29,7 +33,7 @@ function timeAgo(iso: string): string {
   return `${days}d ago`;
 }
 
-export default function NGONotificationPanel({ notifications, onMarkRead, onMarkAllRead, onDismiss }: Props) {
+export default function NGONotificationPanel({ notifications, onMarkRead, onMarkAllRead, onDismiss, topSlot, topSlotHasItems }: Props) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -45,7 +49,9 @@ export default function NGONotificationPanel({ notifications, onMarkRead, onMark
           <div>
             <h3 style={s.panelTitle}>Audit Alerts</h3>
             <p style={s.panelSub}>
-              {unreadCount > 0 ? `${unreadCount} unread issue${unreadCount > 1 ? "s" : ""}` : "All caught up"}
+              {unreadCount > 0
+                ? `${unreadCount} unread issue${unreadCount > 1 ? "s" : ""}`
+                : topSlotHasItems ? "Documents are waiting for your signature" : "All caught up"}
             </p>
           </div>
         </div>
@@ -59,7 +65,8 @@ export default function NGONotificationPanel({ notifications, onMarkRead, onMark
 
       {/* Notification list */}
       <div style={s.list}>
-        {notifications.length === 0 ? (
+        {topSlot}
+        {notifications.length === 0 && topSlotHasItems ? null : notifications.length === 0 ? (
           <div style={s.empty}>
             <div style={s.emptyIcon}><CheckCheck size={22} color="#1e3a8a" /></div>
             <p style={s.emptyText}>No audit flags raised</p>

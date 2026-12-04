@@ -7,6 +7,8 @@ import {
   Bell, LogOut, Search, ChevronDown, Menu, X, FileSignature,
 } from "lucide-react";
 import NGONotificationPanel from "@/components/ngo/NGONotificationPanel";
+import SignatureRequestBellItems from "@/components/signature/SignatureRequestBellItems";
+import { usePendingSignatureRequests } from "@/hooks/usePendingSignatureRequests";
 import NGORoleSwitcher from "@/components/ngo/rbac/NGORoleSwitcher";
 import NGOToast, { useToast } from "@/components/ngo/NGOToast";
 import { useAuth } from "@/context/AuthContext.production";
@@ -51,7 +53,8 @@ export default function NGODashboardShell({ children }: Props) {
   const orgName  = authUser?.organisationName ?? "NGO Portal";
   const roleBadge = ROLE_BADGE[rawRole] ?? ROLE_BADGE.ORG_ADMIN;
 
-  const unread   = notifications.filter((n) => !n.read).length;
+  const { requests: signatureRequests } = usePendingSignatureRequests();
+  const unread   = notifications.filter((n) => !n.read).length + signatureRequests.length;
   const initials = fullName.split(" ").map((n) => n[0] ?? "").join("").toUpperCase().slice(0, 2);
 
   const markRead = (id: string) => setNotifications((p) => p.map((n) => n.id === id ? { ...n, read: true } : n));
@@ -124,6 +127,14 @@ export default function NGODashboardShell({ children }: Props) {
                     onMarkRead={markRead}
                     onMarkAllRead={markAll}
                     onDismiss={dismiss}
+                    topSlotHasItems={signatureRequests.length > 0}
+                    topSlot={
+                      <SignatureRequestBellItems
+                        requests={signatureRequests}
+                        signaturesHref="/ngo-dashboard/signatures"
+                        onNavigate={() => setNotifOpen(false)}
+                      />
+                    }
                   />
                 </div>
                 <div style={s.backdrop} onClick={() => setNotifOpen(false)} />

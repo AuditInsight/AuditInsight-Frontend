@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { Bell, X, CheckCheck, Mail, AlertTriangle, CheckCircle, UserPlus } from "lucide-react";
 import { MockNotification, NotifType } from "@/mock/notifications.mock";
 import { useNotifications } from "@/hooks/useNotifications";
+import { usePendingSignatureRequests } from "@/hooks/usePendingSignatureRequests";
+import SignatureRequestBellItems from "@/components/signature/SignatureRequestBellItems";
 
 function timeAgo(iso: string): string {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -27,7 +29,9 @@ interface Props {
 }
 
 export default function NotificationsPanel({ open, onClose }: Props) {
-  const { notifications, unreadCount, read, readAll } = useNotifications();
+  const { notifications, unreadCount: unreadNotifications, read, readAll } = useNotifications();
+  const { requests: signatureRequests } = usePendingSignatureRequests();
+  const unreadCount = unreadNotifications + signatureRequests.length;
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,7 +54,7 @@ export default function NotificationsPanel({ open, onClose }: Props) {
           {unreadCount > 0 && <span style={s.badge}>{unreadCount}</span>}
         </div>
         <div style={{ display: "flex", gap: 6 }}>
-          {unreadCount > 0 && (
+          {unreadNotifications > 0 && (
             <button onClick={readAll} style={s.markBtn} title="Mark all as read">
               <CheckCheck size={13} /> All read
             </button>
@@ -61,7 +65,8 @@ export default function NotificationsPanel({ open, onClose }: Props) {
 
       {/* List */}
       <div style={s.list}>
-        {notifications.length === 0 ? (
+        <SignatureRequestBellItems requests={signatureRequests} signaturesHref="/signature" onNavigate={onClose} />
+        {notifications.length === 0 && signatureRequests.length > 0 ? null : notifications.length === 0 ? (
           <div style={s.empty}>
             <Mail size={28} style={{ color: "#cbd5e1", marginBottom: 8 }} />
             <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>No notifications yet</p>

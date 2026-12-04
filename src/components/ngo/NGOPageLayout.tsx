@@ -4,6 +4,8 @@ import { useState, createContext, useContext } from "react";
 import { Bell, LogOut, Search, ChevronDown } from "lucide-react";
 import NGOSidebar from "./NGOSidebar";
 import NGONotificationPanel from "./NGONotificationPanel";
+import SignatureRequestBellItems from "@/components/signature/SignatureRequestBellItems";
+import { usePendingSignatureRequests } from "@/hooks/usePendingSignatureRequests";
 import NGOToast, { useToast } from "./NGOToast";
 import NGORoleSwitcher from "./rbac/NGORoleSwitcher";
 import AppFooter from "@/components/layout/AppFooter";
@@ -41,7 +43,8 @@ function NGOPageLayoutInner({ pageTitle, pageSub, children }: Props) {
   const orgName  = authUser?.organisationName ?? "NGO Portal";
   const donorScope = authUser?.donorScope ?? null;
 
-  const unread   = notifications.filter((n) => !n.read).length;
+  const { requests: signatureRequests } = usePendingSignatureRequests();
+  const unread   = notifications.filter((n) => !n.read).length + signatureRequests.length;
   const initials = fullName.split(" ").map((n) => n[0] ?? "").join("").toUpperCase().slice(0, 2);
 
   const markRead = (id: string) => setNotifications((p) => p.map((n) => n.id === id ? { ...n, read: true } : n));
@@ -91,6 +94,14 @@ function NGOPageLayoutInner({ pageTitle, pageSub, children }: Props) {
                     onMarkRead={markRead}
                     onMarkAllRead={markAll}
                     onDismiss={dismiss}
+                    topSlotHasItems={signatureRequests.length > 0}
+                    topSlot={
+                      <SignatureRequestBellItems
+                        requests={signatureRequests}
+                        signaturesHref="/ngo-dashboard/signatures"
+                        onNavigate={() => setNotifOpen(false)}
+                      />
+                    }
                   />
                 </div>
               )}

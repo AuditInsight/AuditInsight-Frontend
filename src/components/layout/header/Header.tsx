@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext.production";
 import { FrontendRole } from "@/types/auth";
 import NotificationsPanel from "./NotificationsPanel";
 import { useNotifications } from "@/hooks/useNotifications";
+import { usePendingSignatureRequests } from "@/hooks/usePendingSignatureRequests";
 import CompanySwitcher from "./CompanySwitcher";
 
 export interface HeaderProps { title: string; }
@@ -47,7 +48,9 @@ export default function Header({ title }: HeaderProps) {
   const { logout, user, status } = useAuth();
   const loading = status === "loading";
   const role = user?.role ?? null;
-  const { unreadCount } = useNotifications();
+  const { unreadCount: unreadNotifications } = useNotifications();
+  const { requests: signatureRequests } = usePendingSignatureRequests();
+  const unreadCount = unreadNotifications + signatureRequests.length;
   const [notifOpen,  setNotifOpen]  = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
