@@ -1,79 +1,110 @@
-# deployed link
+# AuditInsight — Frontend
 
-https://audit-insight-frontend.vercel.app/
+Web app for AuditInsight: bookkeeping, evidence management, e-signatures and audit review for small businesses (MSEs) and NGOs in Rwanda.
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+- **Live site:** https://www.auditinsight.tech
+- **Backend API:** https://api.auditinsight.tech/api ([Swagger UI](https://api.auditinsight.tech/swagger-ui/index.html)), from the [AuditInsight-Backend-SPRINGBOOT](https://github.com/AuditInsight/AuditInsight-Backend-SPRINGBOOT) repo
 
-## Getting Started
+## Tech stack
 
-First, run the development server:
+- **Next.js 16** (App Router) and **React 19**, written in TypeScript
+- **axios** for API calls (`src/api/client.ts`), with endpoint helpers in `src/utils/api.ts` and `src/api/admin.ts`
+- **lucide-react** icons, **recharts** charts, **pdfjs-dist** to preview PDFs and place signatures
+- Mostly inline styles, with shared tokens in `src/styles/`
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then set NEXT_PUBLIC_API_URL
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script | What it does |
+|---|---|
+| `npm run dev` | Development server with hot reload |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Type-check with `npx tsc --noEmit`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment variables
 
-## Learn More
+| Variable | Required | Description |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | **yes** | Backend base URL **including `/api`**, e.g. `https://api.auditinsight.tech/api` in production or `http://localhost:8080/api` locally. The app throws at startup if it's missing. |
+| `NEXT_PUBLIC_DEV_AUTH` | no | `true` turns on the development login bypass (dummy accounts in `src/utils/devAuth.ts`) and the NGO role switcher. **Never set it in production.** |
+| `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` | no | Only used by the dormant card-input component. |
 
-To learn more about Next.js, take a look at the following resources:
+`NEXT_PUBLIC_*` values are baked into the build, so after changing one in Vercel you must **redeploy without the build cache**.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  app/
+    (auth)/    log-in, sign-up, verify-otp, onboarding, forgot-password, reset-password
+    (mse)/     dashboard, transactions, evidence, signature, reports, review-queue, settings
+    (ngo)/     ngo-dashboard/ ... projects, beneficiaries, transactions, evidence, signatures,
+               compliance, audit, review, reports, settings
+    (admin)/   admin/ ... approvals, organizations, users, payments, settings
+  api/         axios client (adds the JWT; a 401 sends the user to /log-in)
+  components/  UI by area: mse/, ngo/, admin/, payment/, signature/, billing/, layout/, ui/
+  context/     AuthContext.production.tsx (session), RBACContext (roles and permissions)
+  hooks/       data hooks (usePlans, useEvidence, useTransactions, usePaymentProcessor, ...)
+  security/    usePermissions and access-control helpers
+  types/       shared TypeScript types
+  utils/       api.ts (all endpoint calls), formatting helpers
+  mock/        leftover demo data, not used for real accounts (see "Known gaps")
+```
 
-## Deploy on Vercel
+## Users and roles
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Role | Who | Main area |
+|---|---|---|
+| `CLIENT` | Organisation owner (MSE or NGO) who signs up and subscribes | `/dashboard` or `/ngo-dashboard` |
+| `MEMBER` | Staff invited by the owner (accountant, finance officer, ...) | same as the organisation |
+| `AUDITOR` | External auditor invited to an organisation; reviews and flags issues | review queue |
+| `ADMIN` | AuditInsight platform staff | `/admin` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+New owners sign up, verify their email with a 6-digit code sent by email, then set up the organisation and pick a plan in `/onboarding`.
 
+**Inviting people** (Settings → Invite User):
+- **New email:** the backend creates the account and emails a temporary password, the invitation token and a **Log in** button that opens `/log-in?inviteToken=…` with the token filled in. After the first login they must change the password on `/reset-password`.
+- **Existing account:** they get an invitation email with the same kind of button and accept by logging in.
 
+## Main features
 
-## Demo accounts
+### Transactions and evidence
+Record income and expenses, then attach supporting documents (receipts, invoices, contracts) as **evidence**, filed in folders. Documents get a SHA-256 integrity check at upload, and an audit trail of every action.
 
-Password for all accounts below: `demo1234`
+### E-signatures
+- Sign PDFs (and Word/Excel files converted to PDF by the backend) from **Signatures** (`/signature`, `/ngo-dashboard/signatures`) or from a document's details window. Signing is confirmed with a one-time code sent by email.
+- **Ask others to sign:** in a document's details → Signatures → *Ask others to sign*. You can only ask active members of the same organisation. Each person gets an email with a **Log in to sign** button.
+- **Waiting for your signature:** the top of the Signatures page lists the documents others asked you to sign, with a **Sign** button.
 
-| Email | Role |
-|-------|------|
-| `ceo@insightai.rw` | CLIENT (Organisation Admin) |
-| `accountant@insightai.rw` | MEMBER (Accountant) |
-| `auditor@audit.rw` | AUDITOR |
-| `admin@auditinsight.com` | ADMIN |
+### Subscriptions and payments
+- Plans are loaded from the backend (`usePlans`). Checkout is in `src/components/payment/CheckoutModal.tsx` (MSE) and `src/components/ngo/settings/billing/PaymentCheckoutModal.tsx` (NGO).
+- **MTN Mobile Money only** for now, through pawaPay. Card payments (Flutterwave) are built but hidden behind `CARD_ENABLED = false` in `CheckoutModal.tsx`.
+- MTN's approval prompt reads **"Kwemeza kubikuza…"** (confirm withdrawal). The checkout explains it's the AuditInsight payment and offers `*182*7*1#` if no prompt arrives (`MomoPromptNotice.tsx`).
+- Pending payments are polled and resumed after a reload. The backend also confirms them through pawaPay callbacks and a reconciliation job.
 
-## Mock OTP (registration)
+### Admin panel (`/admin`)
+Approves auditors, manages organisations, users and plans, and lists every payment with totals and filters. Clicking a payment opens its details (MTN reference, amounts, failure reason) in an overlay. The "Payment setup" card is hidden for now behind `SHOW_PAYMENT_SETUP_CARD` in `src/app/(admin)/admin/payments/page.tsx`.
 
-The backend API is not wired up yet. Organisation Admin sign-up uses a **fixed demo OTP** stored in the browser (`localStorage`) so you can test the full registration flow locally.
+### Account
+Forgot password (`/forgot-password`) emails a reset code from `POST /auth/forgot-password`, then sets the new password. Password fields have a show/hide eye button.
 
-**Demo OTP code:** `123456`
+## Deployment
 
-Defined in `src/mock/auth.mock.ts` as `DUMMY_OTP_CODE`.
+- Deployed on **Vercel** from a fork of this repo, on the custom domain `www.auditinsight.tech`.
+- Release flow: feature branch → PR to `main` → merge → update the fork from `main` → redeploy in Vercel.
+- Set `NEXT_PUBLIC_API_URL=https://api.auditinsight.tech/api` for Production.
+- The backend must allow the site's origin in CORS (`cors.allowed-origins` in the backend's `application-production.properties`).
 
-### Sign-up flow (CLIENT only)
+## Known gaps
 
-1. Go to `/sign-up` and choose **Organisation Admin**
-2. Fill in the form and submit
-3. You are redirected to `/verify-otp`
-4. Enter **`123456`** (or click **Use demo code** on that page)
-5. Click **Verify Code** → you are sent to `/onboarding`
-6. Complete organisation setup and choose a plan → `/dashboard`
-
-Auditor sign-up skips OTP and goes to login pending admin approval.
-
-### Notes
-
-- No real email is sent; OTP metadata is saved in `localStorage` under `signup_otp_meta`
-- OTP verification is marked with `otp_verified` in `localStorage` before onboarding
-- When the real backend is connected, replace the mock helpers in `src/mock/auth.mock.ts` and the verify logic in `src/app/verify-otp/page.tsx`
-
+- **The notification bell is not connected to the backend.** `src/hooks/useNotifications.ts` reads demo data from `src/mock/notifications.mock.ts` (browser storage only), so real users see no notifications yet.
+- The dummy accounts in `src/utils/devAuth.ts` only work with `NEXT_PUBLIC_DEV_AUTH=true`; they are not real accounts. `src/mock/auth.mock.ts` (old fixed OTP `123456`) is no longer used: sign-up codes now come by email from the backend.
+- Older notes in this repo (`BACKEND_ANALYSIS.md`, `INTEGRATION_COMPLETE.md`, `NGO_INTEGRATION_PLAN.md`, `PAYMENT_INTEGRATION.md`, `PRODUCTION_CLEANUP.md`, `TRANSACTION_ADD_FIX.md`) describe earlier stages and may be out of date. This README is the current reference.
