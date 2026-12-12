@@ -144,7 +144,11 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
         <div key={s.id} style={signatureRow}>
           <div style={avatar}>{s.signerName.charAt(0).toUpperCase()}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={signerName}>{s.signerName}</div>
+            <div style={signerName}>
+              {s.signerName}
+              {s.guest && <span style={outsideTag}>Outside signer</span>}
+            </div>
+            {s.guest && s.signerEmail && <div style={typedNameStyle}>{s.signerEmail}</div>}
             {s.signerTitle && <div style={typedNameStyle}>{s.signerTitle}</div>}
             <div style={signedAtStyle}>
               Signed {formatSignedAt(s.signedAt)}
