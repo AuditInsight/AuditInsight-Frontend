@@ -1,5 +1,7 @@
 "use client";
 
+import { SOCIAL_PROFILES } from "@/constants/socialProfiles";
+import { SocialIcon } from "./SocialIcon";
 
 const LINKS = {
   Product:  [{ label: "Features", href: "#features" }, { label: "How It Works", href: "#how-it-works" }, { label: "Pricing", href: "#pricing" }, { label: "Security", href: "#security" }, { label: "Changelog", href: "#" }],
@@ -7,12 +9,6 @@ const LINKS = {
   Company:  [{ label: "About", href: "#" }, { label: "Blog", href: "#" }, { label: "Careers", href: "#" }, { label: "Contact", href: "#" }, { label: "Status", href: "#" }],
   Legal:    [{ label: "Privacy Policy", href: "#" }, { label: "Terms of Service", href: "#" }, { label: "Cookie Policy", href: "#" }, { label: "Data Processing", href: "#" }, { label: "Security Disclosures", href: "#" }],
 };
-
-const SOCIALS = [
-  { label: "Twitter / X", symbol: "𝕏",  href: "#" },
-  { label: "LinkedIn",    symbol: "in", href: "#" },
-  { label: "GitHub",      symbol: "⌥",  href: "#" },
-];
 
 export default function Footer() {
   return (
@@ -60,11 +56,23 @@ export default function Footer() {
               The modern audit and compliance operating system for finance teams.
               Built for accuracy, transparency, and trust.
             </p>
-            <div style={s.socialRow}>
-              {SOCIALS.map((soc) => (
-                <a key={soc.label} href={soc.href} title={soc.label} style={s.socialBtn}>{soc.symbol}</a>
+            <nav aria-label="AuditInsight on social media" style={s.socialRow}>
+              {SOCIAL_PROFILES.map((p) => (
+                <a
+                  key={p.network}
+                  href={p.url}
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                  title={`AuditInsight on ${p.label}`}
+                  aria-label={`AuditInsight on ${p.label} (opens in a new tab)`}
+                  style={s.socialBtn}
+                  onMouseEnter={(e) => Object.assign(e.currentTarget.style, { color: "#fff", background: "rgba(255,255,255,0.14)" })}
+                  onMouseLeave={(e) => Object.assign(e.currentTarget.style, { color: "rgba(255,255,255,0.60)", background: "rgba(255,255,255,0.07)" })}
+                >
+                  <SocialIcon network={p.network} size={17} />
+                </a>
               ))}
-            </div>
+            </nav>
           </div>
 
           {Object.entries(LINKS).map(([col, links]) => (
@@ -106,8 +114,8 @@ const s: Record<string, React.CSSProperties> = {
   logoMark:  { width: 42, height: 42, borderRadius: 12, background: "linear-gradient(135deg,#0f3d75,#1e3a8a)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(30,58,138,0.40)" },
   logoText:  { fontSize: 18, fontWeight: 800, color: "#fff", letterSpacing: "-0.4px" },
   brandDesc: { margin: 0, fontSize: 13, color: "rgba(255,255,255,0.48)", lineHeight: 1.7, maxWidth: 260 },
-  socialRow: { display: "flex", gap: 10 },
-  socialBtn: { width: 36, height: 36, borderRadius: 9, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.10)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.60)", fontSize: 13, fontWeight: 700, textDecoration: "none", cursor: "pointer" },
+  socialRow: { display: "flex", gap: 10, flexWrap: "wrap" },
+  socialBtn: { width: 36, height: 36, borderRadius: 9, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.10)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.60)", fontSize: 13, fontWeight: 700, textDecoration: "none", cursor: "pointer", transition: "color 0.15s, background 0.15s" },
   col:       { display: "flex", flexDirection: "column", gap: 10 },
   colTitle:  { margin: "0 0 4px", fontSize: 12, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: "rgba(255,255,255,0.28)" },
   link:      { fontSize: 14, color: "rgba(255,255,255,0.50)", textDecoration: "none", fontWeight: 400, transition: "color 0.15s", lineHeight: 1.4 },
