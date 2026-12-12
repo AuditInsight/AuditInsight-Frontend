@@ -122,6 +122,17 @@ export function GuestSigningPage({ token }: { token: string }) {
 
             <StateNotice view={view} />
 
+            {view.state === "PENDING" && (
+              <ol style={s.steps}>
+                <li>{view.placeable ? "Open the document and read it." : "Read the request above."}</li>
+                <li>
+                  Draw or type your signature
+                  {view.placeable ? ", then drag it to where it should go." : "."}
+                </li>
+                <li>Enter the 6-digit code we email to {view.guestEmail} to confirm it&apos;s you.</li>
+              </ol>
+            )}
+
             {view.state === "PENDING" && !view.placeable && (
               <GuestCertificateSignForm
                 token={token}
@@ -205,11 +216,18 @@ function StateNotice({ view }: { view: GuestSigningView }) {
   }
   const text = STATE_TEXT[view.state];
   const ok = view.state === "SIGNED";
+  const when =
+    view.respondedAt && (view.state === "SIGNED" || view.state === "DECLINED" || view.state === "CANCELLED")
+      ? ` (${new Date(view.respondedAt).toLocaleString()})`
+      : "";
   return (
     <div style={s.notice}>
       {ok ? <CheckCircle2 size={20} color="#15803d" /> : <Ban size={20} color="#92400e" />}
       <div>
-        <div style={s.noticeTitle}>{text.title}</div>
+        <div style={s.noticeTitle}>
+          {text.title}
+          {when}
+        </div>
         <div style={s.muted}>{text.body}</div>
       </div>
     </div>
@@ -255,6 +273,7 @@ const s: Record<string, React.CSSProperties> = {
   notice: { display: "flex", gap: 12, alignItems: "flex-start" },
   noticeTitle: { fontWeight: 600, fontSize: 15, color: theme.colors.textPrimary, marginBottom: 2 },
   pendingNote: { display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#92400e" },
+  steps: { margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.7, color: theme.colors.textPrimary },
   actions: { display: "flex", gap: 10, flexWrap: "wrap" },
   primaryBtn: {
     display: "inline-flex",
