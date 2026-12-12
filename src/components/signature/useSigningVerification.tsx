@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MailCheck, X, AlertCircle } from "lucide-react";
-import { requestSigningCode } from "@/utils/api";
+import { requestSigningCode, type SigningCodeSent } from "@/utils/api";
 import { zIndex } from "@/styles/zIndex";
 import { theme } from "@/styles/theme";
 import { signErrorMessage } from "./documentAccess";
@@ -23,6 +23,11 @@ import { signErrorMessage } from "./documentAccess";
 interface SignableDoc {
   id: string;
   documentName: string;
+  /**
+   * How to email the code. Defaults to the logged-in member's code for this document; guest signing passes its own
+   * (the code goes to the address the guest link was sent to).
+   */
+  requestCode?: () => Promise<{ data: SigningCodeSent }>;
 }
 
 interface Pending {
@@ -96,7 +101,7 @@ function SigningVerificationDialog({ doc, sign, onDone, onCancel, onFail }: Dial
     setSending(true);
     setError(null);
     try {
-      const { data } = await requestSigningCode(doc.id);
+      const { data } = await (doc.requestCode ? doc.requestCode() : requestSigningCode(doc.id));
       setSentTo(data.sentTo);
       setResendIn(data.resendAfterSeconds);
       setCode("");
@@ -110,7 +115,7 @@ function SigningVerificationDialog({ doc, sign, onDone, onCancel, onFail }: Dial
       setSending(false);
       inputRef.current?.focus();
     }
-  }, [doc.id]);
+  }, [doc]);
 
   // Send the first code when the dialog opens (once, even under React StrictMode's double effects).
   useEffect(() => {
