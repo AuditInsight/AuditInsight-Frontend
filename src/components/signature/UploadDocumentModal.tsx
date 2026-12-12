@@ -4,7 +4,7 @@ import { useRef, useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext.production";
 import { Evidence } from "@/types/evidence.types";
 import { uploadEvidence, signEvidence } from "@/utils/api";
-import { X, Paperclip, AlertCircle, CheckCircle2, Upload, FileSignature, Info } from "lucide-react";
+import { X, Paperclip, AlertCircle, CheckCircle2, Upload, FileSignature, Info, UserPlus } from "lucide-react";
 import { modalOverlayStyle } from "@/lib/modalOverlay";
 import { normalizeOrganisationId } from "@/utils/organisationId";
 import { friendlyEvidenceUploadError } from "@/utils/evidenceUploadErrors";
@@ -34,9 +34,11 @@ interface Props {
    * signer can place the signature on the document, instead of signing from this form.
    */
   onPlaceSignature?: (evidence: Evidence) => void;
+  /** Offers "Invite others to sign" after upload; the page opens the invite window for the saved document. */
+  onInvite?: (evidence: Evidence) => void;
 }
 
-export function UploadDocumentModal({ isOpen, onClose, onSave, onPlaceSignature }: Props) {
+export function UploadDocumentModal({ isOpen, onClose, onSave, onPlaceSignature, onInvite }: Props) {
   const { user } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -47,6 +49,7 @@ export function UploadDocumentModal({ isOpen, onClose, onSave, onPlaceSignature 
   const [submitError, setSubmitError] = useState("");
   const [saving, setSaving]           = useState(false);
   const [signNow, setSignNow]         = useState(true);
+  const [inviteAfter, setInviteAfter] = useState(false);
   const [signaturePad, setSignaturePad] = useState<SignaturePadValue>(EMPTY_SIGNATURE);
   const [signError, setSignError]     = useState("");
   const { verifyAndSign, verificationDialog } = useSigningVerification();
@@ -60,7 +63,7 @@ export function UploadDocumentModal({ isOpen, onClose, onSave, onPlaceSignature 
     queueMicrotask(() => {
       setName(""); setNotes(""); setFile(null);
       setFileError(""); setSubmitError("");
-      setSignNow(true); setSignaturePad(EMPTY_SIGNATURE); setSignError("");
+      setSignNow(true); setInviteAfter(false); setSignaturePad(EMPTY_SIGNATURE); setSignError("");
     });
   }, [isOpen]);
 
@@ -78,8 +81,10 @@ export function UploadDocumentModal({ isOpen, onClose, onSave, onPlaceSignature 
 
   // Closing after the upload succeeded still adds the (unsigned) document to the list.
   const handleClose = () => {
-    if (uploaded) finish(uploaded);
-    else onClose();
+    if (uploaded) {
+      finish(uploaded);
+      if (inviteAfter && onInvite) onInvite(uploaded);
+    } else onClose();
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -195,6 +200,7 @@ export function UploadDocumentModal({ isOpen, onClose, onSave, onPlaceSignature 
 
     setSaving(false);
     finish(saved);
+    if (inviteAfter && onInvite) onInvite(saved);
   };
 
   return (
@@ -255,6 +261,13 @@ export function UploadDocumentModal({ isOpen, onClose, onSave, onPlaceSignature 
               <FileSignature size={14} />
               Sign this document now
             </label>
+            {onInvite && !placeAfterUpload && (
+              <label style={{ ...s.signToggle, marginTop: 8 }}>
+                <input type="checkbox" checked={inviteAfter} onChange={(e) => setInviteAfter(e.target.checked)} />
+                <UserPlus size={14} />
+                Invite others to sign after uploading (in or outside your organisation)
+              </label>
+            )}
             {signNow && (
               <div style={s.signBox}>
                 {file && isCertificateOnlyFile(file.name, placeableTypes) && (

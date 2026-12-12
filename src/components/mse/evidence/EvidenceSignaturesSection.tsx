@@ -1,24 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PenLine, Send, UserPlus, X, Check, Eraser, Clock } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PenLine, UserPlus, Check, Eraser, Clock } from "lucide-react";
 import { theme } from "@/styles/theme";
 import { useAuth } from "@/context/AuthContext.production";
 import { SignaturePlacementModal } from "@/components/signature/SignaturePlacementModal";
 import { canPlaceSignature } from "@/components/signature/documentAccess";
 import { useSigningVerification } from "@/components/signature/useSigningVerification";
-import { normalizeOrganisationId } from "@/utils/organisationId";
+import { SignatureRequestForm, errorMessage, sentSummary } from "@/components/signature/SignatureRequestForm";
 import {
   cancelSignatureRequest,
   declineSignatureRequest,
   getEvidenceSignatures,
-  getOrganisationMembers,
-  requestEvidenceSignatures,
   signEvidence,
   EvidenceSignaturesResponse,
-  OrganisationMemberResponse,
-  SignatureRequestResponse,
-  type GuestSigner,
 } from "@/utils/api";
 
 interface Props {
@@ -41,10 +36,6 @@ function formatSignedAt(value: string): string {
   return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function errorMessage(err: unknown, fallback: string): string {
-  const e = err as { response?: { data?: { error?: string; message?: string } } };
-  return e?.response?.data?.error ?? e?.response?.data?.message ?? fallback;
-}
 
 export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChanged, onPendingRequestChange, onSignatureCountChange }: Props) {
   const placeOnDocument = Boolean(evidenceDocument) && canPlaceSignature(evidenceDocument ?? {});
@@ -226,7 +217,7 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
               setPanel("request");
             }}
           >
-            <UserPlus size={13} /> Ask others to sign
+            <UserPlus size={13} /> Invite people to sign
           </button>
         </div>
       )}
@@ -251,21 +242,12 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
       )}
 
       {data && panel === "request" && (
-        <RequestPanel
+        <SignatureRequestForm
           evidenceId={evidenceId}
-          organisationId={normalizeOrganisationId(user?.organisationId) ?? ""}
-          myEmail={user?.email}
           data={data}
           onCancel={() => setPanel("none")}
           onSent={(sent) => {
-            const outside = sent.filter((r) => r.guest).map((r) => r.guestEmail).filter(Boolean);
-            setSentNote(
-              outside.length > 0
-                ? `Signing link emailed to ${outside.join(", ")}.`
-                : sent.length > 0
-                  ? "Request sent."
-                  : null
-            );
+            setSentNote(sentSummary(sent));
             void afterChange();
           }}
         />
@@ -436,213 +418,6 @@ function SignPanel({
   );
 }
 
-const NO_MEMBERS: OrganisationMemberResponse[] = [];
-
-// ── Request panel ───────────────────────────────────────────────────
-
-function RequestPanel({
-  evidenceId,
-  organisationId,
-  myEmail,
-  data,
-  onCancel,
-  onSent,
-}: {
-  evidenceId: string;
-  organisationId: string;
-  myEmail?: string;
-  data: EvidenceSignaturesResponse;
-  onCancel: () => void;
-  /** Called with the requests the server created. */
-  onSent: (sent: SignatureRequestResponse[]) => void;
-}) {
-  const [fetchedMembers, setMembers] = useState<OrganisationMemberResponse[] | null>(null);
-  const members = organisationId ? fetchedMembers : NO_MEMBERS;
-  const [selected, setSelected] = useState<number[]>([]);
-  const [message, setMessage] = useState("");
-  const [emailInput, setEmailInput] = useState("");
-  const [nameInput, setNameInput] = useState("");
-  // Typed emails go to the server as guests: anyone outside the organisation gets a private signing link, and an
-  // email that belongs to a member becomes a normal member request.
-  const [guests, setGuests] = useState<GuestSigner[]>([]);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const addEmail = () => {
-    const value = emailInput.trim().toLowerCase();
-    if (!value) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      setError("Enter a valid email address.");
-      return;
-    }
-    if (value === myEmail?.toLowerCase()) {
-      setError("You cannot request your own signature — just sign the document.");
-      return;
-    }
-    if (data.pendingRequests.some((r) => r.guestEmail?.toLowerCase() === value)) {
-      setError(`${value} has already been asked to sign this document.`);
-      return;
-    }
-    setError(null);
-    const name = nameInput.trim() || undefined;
-    setGuests((prev) => (prev.some((g) => g.email === value) ? prev : [...prev, { email: value, name }]));
-    setEmailInput("");
-    setNameInput("");
-  };
-
-  useEffect(() => {
-    if (!organisationId) return;
-    getOrganisationMembers(organisationId)
-      .then(({ data }) => setMembers(data ?? []))
-      .catch((err) => {
-        setMembers([]);
-        setError(errorMessage(err, "Could not load organisation members."));
-      });
-  }, [organisationId]);
-
-  const candidates = useMemo(() => {
-    const taken = new Set<number>([
-      ...data.signatures.map((s) => s.signerId),
-      ...data.pendingRequests.map((r) => r.requestedUserId),
-    ].filter((id): id is number => id != null));
-    return (members ?? []).filter(
-      (m) => m.status === "ACTIVE" && !taken.has(m.userId) && m.emailAddress?.toLowerCase() !== myEmail?.toLowerCase()
-    );
-  }, [members, data, myEmail]);
-
-  // Emails of people already in the organisation; anyone else typed in is an outside (guest) signer.
-  const memberEmails = useMemo(
-    () => new Set((members ?? []).map((m) => m.emailAddress?.toLowerCase()).filter((e): e is string => Boolean(e))),
-    [members]
-  );
-
-  const toggle = (id: number) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-
-  const submit = async () => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      const { data: sent } = await requestEvidenceSignatures(evidenceId, {
-        userIds: selected,
-        guests,
-        message: message.trim() || undefined,
-      });
-      onSent(sent);
-    } catch (err) {
-      setError(errorMessage(err, "Could not send the request."));
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div style={panelBox}>
-      <p style={hint}>
-        Asking is optional — people can sign this document without being asked.
-      </p>
-
-      {members === null && <p style={muted}>Loading members…</p>}
-      {members !== null && candidates.length === 0 && (
-        <p style={muted}>No other members to ask (everyone has signed or has already been asked).</p>
-      )}
-
-      {candidates.map((m) => (
-        <label key={m.userId} style={memberRow}>
-          <input type="checkbox" checked={selected.includes(m.userId)} onChange={() => toggle(m.userId)} />
-          <span>{m.firstName} {m.lastName}</span>
-          <span style={memberRole}>{m.role}</span>
-        </label>
-      ))}
-
-      <div style={{ marginTop: 10 }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <input
-            type="email"
-            style={{ ...input, flex: "1 1 200px", minWidth: 0 }}
-            value={emailInput}
-            onChange={(e) => setEmailInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addEmail();
-              }
-            }}
-            placeholder="Or ask anyone by email, even outside your organisation"
-          />
-          <input
-            type="text"
-            style={{ ...input, flex: "1 1 140px", minWidth: 0 }}
-            value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addEmail();
-              }
-            }}
-            placeholder="Their name (optional)"
-            maxLength={255}
-            aria-label="Their name (optional)"
-          />
-          <button type="button" style={outlineBtn} onClick={addEmail}>
-            Add
-          </button>
-        </div>
-        {guests.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-            {guests.map(({ email: e, name }) => (
-              <span key={e} style={emailChip}>
-                {name ? `${name} · ${e}` : e}
-                {!memberEmails.has(e) && <span style={outsideTag}>Outside · signs by link</span>}
-                <button
-                  type="button"
-                  style={emailChipRemove}
-                  aria-label={`Remove ${e}`}
-                  onClick={() => setGuests((prev) => prev.filter((x) => x.email !== e))}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {guests.some((g) => !memberEmails.has(g.email)) && (
-        <p style={hint}>
-          People outside your organisation get an email with a private link to view and sign only this document. No
-          account is needed, and the link works for 14 days.
-        </p>
-      )}
-
-      {(candidates.length > 0 || guests.length > 0) && (
-        <textarea
-          style={{ ...input, marginTop: 8, minHeight: 56, resize: "vertical" }}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Add a message (optional)"
-          maxLength={1000}
-        />
-      )}
-
-      {error && <p style={errorText}>{error}</p>}
-
-      <div style={actions}>
-        <button type="button" style={outlineBtn} onClick={onCancel} disabled={submitting}>
-          <X size={13} /> Cancel
-        </button>
-        <button
-          type="button"
-          style={{ ...primaryBtn, opacity: selected.length + guests.length > 0 && !submitting ? 1 : 0.5 }}
-          onClick={submit}
-          disabled={selected.length + guests.length === 0 || submitting}
-        >
-          <Send size={13} /> {submitting ? "Sending…" : `Send request${selected.length + guests.length > 1 ? "s" : ""}`}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 // ── Styles ──────────────────────────────────────────────────────────
 
@@ -808,26 +583,7 @@ const canvasStyle: React.CSSProperties = {
   touchAction: "none",
   cursor: "crosshair",
 };
-const emailChip: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "3px 8px",
-  borderRadius: 999,
-  background: "#e0e7ff",
-  color: "#1e3a8a",
-  fontSize: 12,
-};
 
-const emailChipRemove: React.CSSProperties = {
-  border: "none",
-  background: "transparent",
-  color: "inherit",
-  cursor: "pointer",
-  fontSize: 14,
-  lineHeight: 1,
-  padding: 0,
-};
 
 const fieldLabel: React.CSSProperties = {
   display: "block",
@@ -837,12 +593,3 @@ const fieldLabel: React.CSSProperties = {
   color: theme.colors.textMuted,
 };
 
-const memberRow: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  fontSize: 13,
-  padding: "4px 0",
-  cursor: "pointer",
-};
-const memberRole: React.CSSProperties = { fontSize: 11, color: theme.colors.textMuted, marginLeft: "auto" };
