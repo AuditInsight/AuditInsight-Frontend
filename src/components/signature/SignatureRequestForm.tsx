@@ -127,7 +127,9 @@ export function SignatureRequestForm({ evidenceId, data, onCancel, onSent, cance
   const toggle = (id: number) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
-  const total = selected.length + guests.length + (EMAIL_RE.test(emailInput.trim()) ? 1 : 0);
+  const typed = emailInput.trim().toLowerCase();
+  const typedCounts = EMAIL_RE.test(typed) && !guests.some((g) => g.email === typed);
+  const total = selected.length + guests.length + (typedCounts ? 1 : 0);
 
   const submit = async () => {
     // An email typed but not yet added with "Add" is sent too, so it isn't silently dropped.
