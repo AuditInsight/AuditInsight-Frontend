@@ -9,6 +9,7 @@ import { GuestCertificateSignForm } from "./GuestCertificateSignForm";
 import {
   getGuestSigning,
   getGuestSigningDocument,
+  guestDecline,
   guestSign,
   requestGuestSigningCode,
   type GuestSigningView,
@@ -25,6 +26,22 @@ export function GuestSigningPage({ token }: { token: string }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [placing, setPlacing] = useState(false);
   const reload = () => setReloadKey((k) => k + 1);
+  const [declining, setDeclining] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const decline = async () => {
+    if (!window.confirm("Decline to sign this document? The sender will see that you declined.")) return;
+    setDeclining(true);
+    setActionError(null);
+    try {
+      const { data } = await guestDecline(token);
+      setView(data);
+    } catch (err) {
+      setActionError(signErrorMessage(err));
+    } finally {
+      setDeclining(false);
+    }
+  };
 
   // Everything the shared signing view needs, pointed at this link instead of a logged-in member.
   const source = useMemo<SigningSource>(
@@ -101,6 +118,17 @@ export function GuestSigningPage({ token }: { token: string }) {
                 </button>
               </div>
             )}
+
+            {view.state === "PENDING" && (
+              <div style={s.declineRow}>
+                Not the right person, or don&apos;t want to sign?{" "}
+                <button type="button" style={s.linkBtn} onClick={decline} disabled={declining}>
+                  {declining ? "Declining…" : "Decline"}
+                </button>
+              </div>
+            )}
+
+            {actionError && <p style={s.error}>{actionError}</p>}
           </>
         )}
       </section>
@@ -213,5 +241,16 @@ const s: Record<string, React.CSSProperties> = {
     fontSize: 14,
     cursor: "pointer",
   },
+  declineRow: { fontSize: 13, color: theme.colors.textMuted },
+  linkBtn: {
+    background: "none",
+    border: "none",
+    padding: 0,
+    color: "#b91c1c",
+    fontSize: 13,
+    cursor: "pointer",
+    textDecoration: "underline",
+  },
+  error: { margin: 0, color: "#b91c1c", fontSize: 13 },
   footer: { maxWidth: 560, textAlign: "center", fontSize: 12, color: theme.colors.textMuted },
 };
