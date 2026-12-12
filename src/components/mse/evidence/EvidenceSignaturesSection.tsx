@@ -393,6 +393,7 @@ function RequestPanel({
   const [selected, setSelected] = useState<number[]>([]);
   const [message, setMessage] = useState("");
   const [emailInput, setEmailInput] = useState("");
+  const [nameInput, setNameInput] = useState("");
   // Typed emails go to the server as guests: anyone outside the organisation gets a private signing link, and an
   // email that belongs to a member becomes a normal member request.
   const [guests, setGuests] = useState<GuestSigner[]>([]);
@@ -415,8 +416,10 @@ function RequestPanel({
       return;
     }
     setError(null);
-    setGuests((prev) => (prev.some((g) => g.email === value) ? prev : [...prev, { email: value }]));
+    const name = nameInput.trim() || undefined;
+    setGuests((prev) => (prev.some((g) => g.email === value) ? prev : [...prev, { email: value, name }]));
     setEmailInput("");
+    setNameInput("");
   };
 
   useEffect(() => {
@@ -438,6 +441,12 @@ function RequestPanel({
       (m) => m.status === "ACTIVE" && !taken.has(m.userId) && m.emailAddress?.toLowerCase() !== myEmail?.toLowerCase()
     );
   }, [members, data, myEmail]);
+
+  // Emails of people already in the organisation; anyone else typed in is an outside (guest) signer.
+  const memberEmails = useMemo(
+    () => new Set((members ?? []).map((m) => m.emailAddress?.toLowerCase()).filter((e): e is string => Boolean(e))),
+    [members]
+  );
 
   const toggle = (id: number) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -492,15 +501,31 @@ function RequestPanel({
             }}
             placeholder="Or ask anyone by email, even outside your organisation"
           />
+          <input
+            type="text"
+            style={{ ...input, width: 150 }}
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addEmail();
+              }
+            }}
+            placeholder="Their name (optional)"
+            maxLength={255}
+            aria-label="Their name (optional)"
+          />
           <button type="button" style={outlineBtn} onClick={addEmail}>
             Add
           </button>
         </div>
         {guests.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-            {guests.map(({ email: e }) => (
+            {guests.map(({ email: e, name }) => (
               <span key={e} style={emailChip}>
-                {e}
+                {name ? `${name} · ${e}` : e}
+                {!memberEmails.has(e) && <span style={outsideTag}>Outside · signs by link</span>}
                 <button
                   type="button"
                   style={emailChipRemove}
@@ -514,6 +539,13 @@ function RequestPanel({
           </div>
         )}
       </div>
+
+      {guests.some((g) => !memberEmails.has(g.email)) && (
+        <p style={hint}>
+          People outside your organisation get an email with a private link to view and sign only this document. No
+          account is needed, and the link works for 14 days.
+        </p>
+      )}
 
       {(candidates.length > 0 || guests.length > 0) && (
         <textarea
@@ -545,6 +577,16 @@ function RequestPanel({
 }
 
 // ── Styles ──────────────────────────────────────────────────────────
+
+const outsideTag: React.CSSProperties = {
+  fontSize: 10,
+  fontWeight: 600,
+  color: "#92400e",
+  background: "#fef3c7",
+  borderRadius: 999,
+  padding: "1px 6px",
+  marginLeft: 4,
+};
 
 const section: React.CSSProperties = {
   display: "flex",
