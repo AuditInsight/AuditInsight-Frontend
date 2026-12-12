@@ -555,10 +555,10 @@ function RequestPanel({
       ))}
 
       <div style={{ marginTop: 10 }}>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <input
             type="email"
-            style={{ ...input, flex: 1 }}
+            style={{ ...input, flex: "1 1 200px", minWidth: 0 }}
             value={emailInput}
             onChange={(e) => setEmailInput(e.target.value)}
             onKeyDown={(e) => {
@@ -571,7 +571,7 @@ function RequestPanel({
           />
           <input
             type="text"
-            style={{ ...input, width: 150 }}
+            style={{ ...input, flex: "1 1 140px", minWidth: 0 }}
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             onKeyDown={(e) => {
