@@ -2,11 +2,12 @@
 
 import { SOCIAL_PROFILES } from "@/constants/socialProfiles";
 import { SocialIcon } from "./SocialIcon";
+import { FEATURES } from "@/content/features";
 
 const LINKS = {
-  Product:  [{ label: "Features", href: "#features" }, { label: "How It Works", href: "#how-it-works" }, { label: "Pricing", href: "#pricing" }, { label: "Security", href: "#security" }, { label: "Changelog", href: "#" }],
-  Platform: [{ label: "Dashboard", href: "/dashboard" }, { label: "Transactions", href: "/transactions" }, { label: "Evidence Vault", href: "/evidence" }, { label: "Review Queue", href: "/review-queue" }, { label: "Reports", href: "/reports" }],
-  Company:  [{ label: "About", href: "#" }, { label: "Blog", href: "#" }, { label: "Careers", href: "#" }, { label: "Contact", href: "#" }, { label: "Status", href: "#" }],
+  Product:  [{ label: "Features", href: "/features" }, { label: "How It Works", href: "/#how-it-works" }, { label: "Pricing", href: "/#pricing" }, { label: "Security", href: "/#security" }, { label: "Changelog", href: "#" }],
+  Solutions: FEATURES.map((f) => ({ label: f.label, href: `/features/${f.slug}` })),
+  Company:  [{ label: "About", href: "#" }, { label: "Resources", href: "/resources" }, { label: "Careers", href: "#" }, { label: "Contact", href: "#" }, { label: "Status", href: "#" }],
   Legal:    [{ label: "Privacy Policy", href: "#" }, { label: "Terms of Service", href: "#" }, { label: "Cookie Policy", href: "#" }, { label: "Data Processing", href: "#" }, { label: "Security Disclosures", href: "#" }],
 };
 
@@ -53,8 +54,8 @@ export default function Footer() {
               <span style={s.logoText}>AuditInsight</span>
             </div>
             <p style={s.brandDesc}>
-              The modern audit and compliance operating system for finance teams.
-              Built for accuracy, transparency, and trust.
+              Financial evidence management software for digital document filing,
+              electronic signing and audit documentation. Built for accuracy, transparency, and trust.
             </p>
             <nav aria-label="AuditInsight on social media" style={s.socialRow}>
               {SOCIAL_PROFILES.map((p) => (

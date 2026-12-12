@@ -1,7 +1,7 @@
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext.production";
 import type { Metadata } from "next";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/constants/site";
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/constants/site";
 import { Colors } from "@/styles/colors";
 import { OrganizationJsonLd } from "@/components/seo/OrganizationJsonLd";
 
@@ -13,16 +13,7 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: [
-    "audit readiness",
-    "bookkeeping",
-    "financial evidence",
-    "e-signature",
-    "NGO accounting",
-    "MSE",
-    "audit software Rwanda",
-    "compliance",
-  ],
+  keywords: SITE_KEYWORDS,
   icons: {
     icon: "/logo.svg",
     shortcut: "/logo.svg",

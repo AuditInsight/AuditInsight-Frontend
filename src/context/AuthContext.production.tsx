@@ -335,11 +335,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 // ── Public pages ───────────────────────────────────────────────────
 
 /** Pages anyone can open without logging in; they render straight away instead of behind the loader. */
-const PUBLIC_PATHS = ["/", "/log-in", "/sign-up", "/forgot-password", "/verify-otp"];
+const PUBLIC_PATHS = ["/", "/log-in", "/sign-up", "/forgot-password", "/verify-otp", "/features", "/resources"];
+const PUBLIC_PREFIXES = ["/sign/", "/features/", "/resources/"];
 
 export function isPublicPath(pathname: string | null): boolean {
   if (!pathname) return false;
-  return PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/sign/");
+  return PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
 // ── Loading screen ─────────────────────────────────────────────────
