@@ -16,6 +16,7 @@ import {
   signEvidence,
   EvidenceSignaturesResponse,
   OrganisationMemberResponse,
+  type GuestSigner,
 } from "@/utils/api";
 
 interface Props {
@@ -392,7 +393,9 @@ function RequestPanel({
   const [selected, setSelected] = useState<number[]>([]);
   const [message, setMessage] = useState("");
   const [emailInput, setEmailInput] = useState("");
-  const [emails, setEmails] = useState<string[]>([]);
+  // Typed emails go to the server as guests: anyone outside the organisation gets a private signing link, and an
+  // email that belongs to a member becomes a normal member request.
+  const [guests, setGuests] = useState<GuestSigner[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -407,8 +410,12 @@ function RequestPanel({
       setError("You cannot request your own signature — just sign the document.");
       return;
     }
+    if (data.pendingRequests.some((r) => r.guestEmail?.toLowerCase() === value)) {
+      setError(`${value} has already been asked to sign this document.`);
+      return;
+    }
     setError(null);
-    setEmails((prev) => (prev.includes(value) ? prev : [...prev, value]));
+    setGuests((prev) => (prev.some((g) => g.email === value) ? prev : [...prev, { email: value }]));
     setEmailInput("");
   };
 
@@ -441,7 +448,7 @@ function RequestPanel({
     try {
       await requestEvidenceSignatures(evidenceId, {
         userIds: selected,
-        emails,
+        guests,
         message: message.trim() || undefined,
       });
       onSent();
@@ -483,22 +490,22 @@ function RequestPanel({
                 addEmail();
               }
             }}
-            placeholder="Or ask someone by email (must be in your organisation)"
+            placeholder="Or ask anyone by email, even outside your organisation"
           />
           <button type="button" style={outlineBtn} onClick={addEmail}>
             Add
           </button>
         </div>
-        {emails.length > 0 && (
+        {guests.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-            {emails.map((e) => (
+            {guests.map(({ email: e }) => (
               <span key={e} style={emailChip}>
                 {e}
                 <button
                   type="button"
                   style={emailChipRemove}
                   aria-label={`Remove ${e}`}
-                  onClick={() => setEmails((prev) => prev.filter((x) => x !== e))}
+                  onClick={() => setGuests((prev) => prev.filter((x) => x.email !== e))}
                 >
                   ×
                 </button>
@@ -508,7 +515,7 @@ function RequestPanel({
         )}
       </div>
 
-      {(candidates.length > 0 || emails.length > 0) && (
+      {(candidates.length > 0 || guests.length > 0) && (
         <textarea
           style={{ ...input, marginTop: 8, minHeight: 56, resize: "vertical" }}
           value={message}
@@ -526,11 +533,11 @@ function RequestPanel({
         </button>
         <button
           type="button"
-          style={{ ...primaryBtn, opacity: selected.length + emails.length > 0 && !submitting ? 1 : 0.5 }}
+          style={{ ...primaryBtn, opacity: selected.length + guests.length > 0 && !submitting ? 1 : 0.5 }}
           onClick={submit}
-          disabled={selected.length + emails.length === 0 || submitting}
+          disabled={selected.length + guests.length === 0 || submitting}
         >
-          <Send size={13} /> {submitting ? "Sending…" : `Send request${selected.length + emails.length > 1 ? "s" : ""}`}
+          <Send size={13} /> {submitting ? "Sending…" : `Send request${selected.length + guests.length > 1 ? "s" : ""}`}
         </button>
       </div>
     </div>
