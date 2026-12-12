@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { theme } from "@/styles/theme";
 import { zIndex } from "@/styles/zIndex";
-import { getSigningBase, signEvidence, type SignaturePlacement } from "@/utils/api";
+import { getSigningBase, signEvidence, type SignaturePlacement, type SigningCodeSent } from "@/utils/api";
 import { SignaturePad, EMPTY_SIGNATURE, type SignaturePadValue } from "./SignaturePad";
 import { openPdf } from "./pdfjs";
 import { signErrorMessage } from "./documentAccess";
@@ -22,6 +22,20 @@ interface Props {
   onClose: () => void;
   /** Called once the signature is saved; the server then stores the new signed version. */
   onSigned: () => void;
+  /**
+   * Where the signing happens. Defaults to the logged-in member's endpoints for this evidence; guest signing passes
+   * functions that use its link instead.
+   */
+  source?: SigningSource;
+}
+
+/** The signature as sent to the server (the code is added after email verification). */
+export type SignPayload = Omit<Parameters<typeof signEvidence>[1], "verificationCode">;
+
+export interface SigningSource {
+  loadDocument: () => Promise<{ data: ArrayBuffer; sha256: string | null }>;
+  requestCode: () => Promise<{ data: SigningCodeSent }>;
+  sign: (payload: SignPayload & { verificationCode: string }) => Promise<unknown>;
 }
 
 /** A signature box on one page, as fractions (0..1) of the displayed page from its top-left corner. */
@@ -41,7 +55,9 @@ const newId = () =>
  * drops it on any page, drags and resizes it, previews the result and confirms. Positions are kept as fractions
  * of the displayed page, so they are the same at every zoom level and screen size.
  */
-export function SignaturePlacementModal({ evidence, defaultFullName, onClose, onSigned }: Props) {
+export function SignaturePlacementModal({ evidence, defaultFullName, onClose, onSigned, source }: Props) {
+  // The source is fixed for the life of the modal; keep the first one so effects don't re-run on re-renders.
+  const sourceRef = useRef(source);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [baseSha, setBaseSha] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -74,7 +90,7 @@ export function SignaturePlacementModal({ evidence, defaultFullName, onClose, on
   useEffect(() => {
     let cancelled = false;
     let doc: PDFDocumentProxy | null = null;
-    getSigningBase(evidence.id)
+    (sourceRef.current ? sourceRef.current.loadDocument() : getSigningBase(evidence.id))
       .then(async ({ data, sha256 }) => {
         const opened = await openPdf(data);
         if (cancelled) {
@@ -237,8 +253,7 @@ export function SignaturePlacementModal({ evidence, defaultFullName, onClose, on
     setSubmitting(true);
     setError(null);
     try {
-      const signed = await verifyAndSign(evidence, (verificationCode) => signEvidence(evidence.id, {
-        verificationCode,
+      const payload: SignPayload = {
         fullName: fullName.trim(),
         title: title.trim() || undefined,
         typedName: pad.signatureImage ? undefined : pad.typedName.trim() || undefined,
@@ -247,7 +262,12 @@ export function SignaturePlacementModal({ evidence, defaultFullName, onClose, on
           pageIndex: p, x: round6(x), y: round6(y), width: round6(width), height: round6(height),
         })),
         baseSha256: baseSha ?? undefined,
-      }));
+      };
+      const custom = sourceRef.current;
+      const signed = custom
+        ? await verifyAndSign({ ...evidence, requestCode: custom.requestCode },
+            (verificationCode) => custom.sign({ ...payload, verificationCode }))
+        : await verifyAndSign(evidence, (verificationCode) => signEvidence(evidence.id, { ...payload, verificationCode }));
       if (signed === null) {
         setSubmitting(false); // email verification cancelled
         return;
