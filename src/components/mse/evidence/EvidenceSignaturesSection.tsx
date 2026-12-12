@@ -9,6 +9,7 @@ import { canPlaceSignature } from "@/components/signature/documentAccess";
 import { useSigningVerification } from "@/components/signature/useSigningVerification";
 import { normalizeOrganisationId } from "@/utils/organisationId";
 import {
+  cancelSignatureRequest,
   declineSignatureRequest,
   getEvidenceSignatures,
   getOrganisationMembers,
@@ -86,6 +87,20 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
     onChanged?.();
   };
 
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const handleCancelRequest = async (requestId: string, who: string) => {
+    if (!window.confirm(`Cancel the signature request to ${who}? Their link will stop working.`)) return;
+    setCancelling(requestId);
+    try {
+      await cancelSignatureRequest(requestId);
+      await load();
+    } catch (err) {
+      setError(errorMessage(err, "Could not cancel the request."));
+    } finally {
+      setCancelling(null);
+    }
+  };
+
   const handleDecline = async () => {
     if (!data?.myPendingRequest) return;
     try {
@@ -154,6 +169,29 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
           {data.pendingRequests.map((r) => (
             <div key={r.id} style={pendingRow}>
               <Clock size={12} /> {r.requestedUserName}
+              {r.guest && (
+                <>
+                  {r.guestEmail && r.guestEmail !== r.requestedUserName && (
+                    <span style={{ color: theme.colors.textMuted }}>· {r.guestEmail}</span>
+                  )}
+                  <span style={outsideTag}>Outside</span>
+                  {r.expiresAt && (
+                    <span style={{ color: theme.colors.textMuted, fontSize: 11 }}>
+                      link until {new Date(r.expiresAt).toLocaleDateString()}
+                    </span>
+                  )}
+                </>
+              )}
+              {r.cancellable && (
+                <button
+                  type="button"
+                  style={linkBtn}
+                  onClick={() => handleCancelRequest(r.id, r.guest ? r.guestEmail ?? r.requestedUserName : r.requestedUserName)}
+                  disabled={cancelling === r.id}
+                >
+                  {cancelling === r.id ? "Cancelling…" : "Cancel"}
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -577,6 +615,17 @@ function RequestPanel({
 }
 
 // ── Styles ──────────────────────────────────────────────────────────
+
+const linkBtn: React.CSSProperties = {
+  marginLeft: "auto",
+  background: "none",
+  border: "none",
+  padding: 0,
+  color: "#b91c1c",
+  fontSize: 12,
+  cursor: "pointer",
+  textDecoration: "underline",
+};
 
 const outsideTag: React.CSSProperties = {
   fontSize: 10,

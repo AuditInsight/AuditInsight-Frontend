@@ -246,6 +246,8 @@ export interface SignatureRequestResponse {
   guestEmail?: string | null;
   /** When a guest's signing link stops working. */
   expiresAt?: string | null;
+  /** The caller may cancel this pending request (they sent it, or they own the organisation). */
+  cancellable?: boolean;
 }
 
 export interface EvidenceSignaturesResponse {
