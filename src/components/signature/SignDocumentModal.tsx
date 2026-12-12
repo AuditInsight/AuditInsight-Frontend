@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { X, FileSignature, Download, AlertCircle, CheckCircle2, ExternalLink, Eye, Info } from "lucide-react";
+import { X, FileSignature, Download, AlertCircle, CheckCircle2, ExternalLink, Eye, Info, UserPlus } from "lucide-react";
 import { modalOverlayStyle } from "@/lib/modalOverlay";
 import { Evidence } from "@/types/evidence.types";
 import {
@@ -26,12 +26,14 @@ interface Props {
    * modal mounts, so give it a `key` per document.
    */
   startPlacing?: boolean;
+  /** Shows "Invite people to sign" for this document; the page opens the invite window. */
+  onInvite?: (evidence: Evidence) => void;
 }
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export function SignDocumentModal({ isOpen, onClose, evidence, startPlacing = false }: Props) {
+export function SignDocumentModal({ isOpen, onClose, evidence, startPlacing = false, onInvite }: Props) {
   const { user } = useAuth();
   const [data, setData] = useState<EvidenceSignaturesResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -187,6 +189,19 @@ export function SignDocumentModal({ isOpen, onClose, evidence, startPlacing = fa
             </div>
           )}
 
+          {onInvite && (
+            <div style={s.placeCard}>
+              <p style={s.sectionLabel}>Need other signatures?</p>
+              <p style={s.placeText}>
+                Invite members of your organisation, or anyone outside it by email. Outside signers get a secure link
+                and don&apos;t need an account.
+              </p>
+              <button type="button" style={s.inviteBtn} onClick={() => onInvite(evidence)}>
+                <UserPlus size={14} /> Invite people to sign
+              </button>
+            </div>
+          )}
+
           <DocumentIntegrityPanel evidenceId={evidence.id} />
         </div>
 
@@ -218,6 +233,7 @@ export function SignDocumentModal({ isOpen, onClose, evidence, startPlacing = fa
 const s: Record<string, React.CSSProperties> = {
   linkRow: { display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" },
   placeCard: { padding: "12px 14px", borderRadius: 12, border: "1px solid #e2e8f0", background: "#f8fafc", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 },
+  inviteBtn: { display: "flex", alignItems: "center", gap: 7, padding: "8px 16px", borderRadius: 10, border: "1px solid #bfdbfe", background: "#fff", color: "#1e3a8a", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit" },
   placeText: { margin: 0, fontSize: 12.5, color: "#475569", lineHeight: 1.5 },
   versionLine: { margin: "-8px 0 0", fontSize: 11.5, color: "#64748b", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
   previewBtn: { display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 8, border: "1px solid #c7d2fe", background: "#eef2ff", color: "#1e3a8a", cursor: "pointer", fontSize: 12.5, fontWeight: 600, fontFamily: "inherit" },
