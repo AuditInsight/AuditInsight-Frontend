@@ -213,7 +213,8 @@ export const updateEvidence = (
 export interface SignatureResponse {
   id: string;
   evidenceId: string;
-  signerId: number;
+  /** Null for a guest (someone outside the organisation who signed from an emailed link). */
+  signerId: number | null;
   signerName: string;
   signerTitle?: string | null;
   typedName?: string | null;
@@ -221,6 +222,9 @@ export interface SignatureResponse {
   signedAt: string;
   /** true when someone asked this person to sign; false when they signed on their own */
   requested: boolean;
+  /** true when the signer is outside the organisation (signed from a guest link). */
+  guest?: boolean;
+  signerEmail?: string | null;
 }
 
 export interface SignatureRequestResponse {
@@ -230,12 +234,20 @@ export interface SignatureRequestResponse {
   organisationId: string;
   requestedBy: number;
   requestedByName: string;
-  requestedUserId: number;
+  /** Null for a guest request (someone outside the organisation). */
+  requestedUserId: number | null;
   requestedUserName: string;
   message?: string | null;
-  status: "PENDING" | "SIGNED" | "DECLINED";
+  status: "PENDING" | "SIGNED" | "DECLINED" | "CANCELLED";
   createdAt: string;
   respondedAt?: string | null;
+  /** Guest requests: sent by email as a private signing link, no account needed. */
+  guest?: boolean;
+  guestEmail?: string | null;
+  /** When a guest's signing link stops working. */
+  expiresAt?: string | null;
+  /** The caller may cancel this pending request (they sent it, or they own the organisation). */
+  cancellable?: boolean;
 }
 
 export interface EvidenceSignaturesResponse {
@@ -318,9 +330,15 @@ export const getSigningBase = async (
   }
 };
 
+/** Someone outside the organisation, asked to sign through a private emailed link (no account needed). */
+export interface GuestSigner {
+  email: string;
+  name?: string;
+}
+
 export const requestEvidenceSignatures = (
   evidenceId: string,
-  data: { userIds?: number[]; emails?: string[]; message?: string }
+  data: { userIds?: number[]; emails?: string[]; guests?: GuestSigner[]; message?: string }
 ) => apiClient.post<SignatureRequestResponse[]>(`/evidence/${evidenceId}/signature-requests`, data);
 
 /** Which stored signed version a file is; the same version always has the same bytes and SHA-256. */
@@ -477,6 +495,10 @@ export const getPendingSignatureRequests = () =>
 
 export const declineSignatureRequest = (requestId: string) =>
   apiClient.post<SignatureRequestResponse>(`/signature-requests/${requestId}/decline`);
+
+/** Withdraws a pending request (the sender or the organisation owner). A guest's link stops working. */
+export const cancelSignatureRequest = (requestId: string) =>
+  apiClient.post<SignatureRequestResponse>(`/signature-requests/${requestId}/cancel`);
 
 /* =========================
    ORGANISATION TYPES

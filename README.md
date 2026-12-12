@@ -45,6 +45,7 @@ Type-check with `npx tsc --noEmit`.
 src/
   app/
     (auth)/    log-in, sign-up, verify-otp, onboarding, forgot-password, reset-password
+    (guest)/   sign/[token] — public signing page for people outside the organisation (not indexed, no Referer)
     (mse)/     dashboard, transactions, evidence, signature, reports, review-queue, settings
     (ngo)/     ngo-dashboard/ ... projects, beneficiaries, transactions, evidence, signatures,
                compliance, audit, review, reports, settings
@@ -81,7 +82,9 @@ Record income and expenses, then attach supporting documents (receipts, invoices
 
 ### E-signatures
 - Sign PDFs (and Word/Excel files converted to PDF by the backend) from **Signatures** (`/signature`, `/ngo-dashboard/signatures`) or from a document's details window. Signing is confirmed with a one-time code sent by email.
-- **Ask others to sign:** in a document's details → Signatures → *Ask others to sign*. You can only ask active members of the same organisation. Each person gets an email with a **Log in to sign** button.
+- **Ask others to sign:** in a document's details → Signatures → *Ask others to sign*. Tick members of your organisation, or type anyone's email (with an optional name). Members get an email with a **Log in to sign** button.
+- **People outside the organisation (guests):** a typed email that isn't a member gets a private **Review & sign** link to `/sign/{token}`. It works for 14 days and needs no account. The guest sees only that document, places their signature (or signs a signature certificate for Word/Excel files that can't be stamped), confirms with a 6-digit code sent to the same email, and can download the signed copy. They can also decline.
+- In the Signatures section, guests show an **Outside** tag, their email and when their link expires. Whoever sent a request, or the organisation owner, can **Cancel** it, and the link stops working.
 - **Waiting for your signature:** the top of the Signatures page lists the documents others asked you to sign, with a **Sign** button.
 
 ### Subscriptions and payments

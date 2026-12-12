@@ -9,6 +9,7 @@ import { canPlaceSignature } from "@/components/signature/documentAccess";
 import { useSigningVerification } from "@/components/signature/useSigningVerification";
 import { normalizeOrganisationId } from "@/utils/organisationId";
 import {
+  cancelSignatureRequest,
   declineSignatureRequest,
   getEvidenceSignatures,
   getOrganisationMembers,
@@ -16,6 +17,8 @@ import {
   signEvidence,
   EvidenceSignaturesResponse,
   OrganisationMemberResponse,
+  SignatureRequestResponse,
+  type GuestSigner,
 } from "@/utils/api";
 
 interface Props {
@@ -85,6 +88,21 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
     onChanged?.();
   };
 
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [sentNote, setSentNote] = useState<string | null>(null);
+  const handleCancelRequest = async (requestId: string, who: string) => {
+    if (!window.confirm(`Cancel the signature request to ${who}? Their link will stop working.`)) return;
+    setCancelling(requestId);
+    try {
+      await cancelSignatureRequest(requestId);
+      await load();
+    } catch (err) {
+      setError(errorMessage(err, "Could not cancel the request."));
+    } finally {
+      setCancelling(null);
+    }
+  };
+
   const handleDecline = async () => {
     if (!data?.myPendingRequest) return;
     try {
@@ -128,7 +146,11 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
         <div key={s.id} style={signatureRow}>
           <div style={avatar}>{s.signerName.charAt(0).toUpperCase()}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={signerName}>{s.signerName}</div>
+            <div style={signerName}>
+              {s.signerName}
+              {s.guest && <span style={outsideTag}>Outside signer</span>}
+            </div>
+            {s.guest && s.signerEmail && <div style={typedNameStyle}>{s.signerEmail}</div>}
             {s.signerTitle && <div style={typedNameStyle}>{s.signerTitle}</div>}
             <div style={signedAtStyle}>
               Signed {formatSignedAt(s.signedAt)}
@@ -153,9 +175,38 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
           {data.pendingRequests.map((r) => (
             <div key={r.id} style={pendingRow}>
               <Clock size={12} /> {r.requestedUserName}
+              {r.guest && (
+                <>
+                  {r.guestEmail && r.guestEmail !== r.requestedUserName && (
+                    <span style={{ color: theme.colors.textMuted }}>· {r.guestEmail}</span>
+                  )}
+                  <span style={outsideTag}>Outside</span>
+                  {r.expiresAt && (
+                    <span style={{ color: theme.colors.textMuted, fontSize: 11 }}>
+                      link until {new Date(r.expiresAt).toLocaleDateString()}
+                    </span>
+                  )}
+                </>
+              )}
+              {r.cancellable && (
+                <button
+                  type="button"
+                  style={linkBtn}
+                  onClick={() => handleCancelRequest(r.id, r.guest ? r.guestEmail ?? r.requestedUserName : r.requestedUserName)}
+                  disabled={cancelling === r.id}
+                >
+                  {cancelling === r.id ? "Cancelling…" : "Cancel"}
+                </button>
+              )}
             </div>
           ))}
         </div>
+      )}
+
+      {sentNote && panel === "none" && (
+        <span style={signedNote}>
+          <Check size={13} /> {sentNote}
+        </span>
       )}
 
       {data && panel === "none" && (
@@ -167,7 +218,14 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
               <PenLine size={13} /> Sign this document
             </button>
           )}
-          <button type="button" style={outlineBtn} onClick={() => setPanel("request")}>
+          <button
+            type="button"
+            style={outlineBtn}
+            onClick={() => {
+              setSentNote(null);
+              setPanel("request");
+            }}
+          >
             <UserPlus size={13} /> Ask others to sign
           </button>
         </div>
@@ -199,7 +257,17 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
           myEmail={user?.email}
           data={data}
           onCancel={() => setPanel("none")}
-          onSent={afterChange}
+          onSent={(sent) => {
+            const outside = sent.filter((r) => r.guest).map((r) => r.guestEmail).filter(Boolean);
+            setSentNote(
+              outside.length > 0
+                ? `Signing link emailed to ${outside.join(", ")}.`
+                : sent.length > 0
+                  ? "Request sent."
+                  : null
+            );
+            void afterChange();
+          }}
         />
       )}
     </div>
@@ -385,14 +453,18 @@ function RequestPanel({
   myEmail?: string;
   data: EvidenceSignaturesResponse;
   onCancel: () => void;
-  onSent: () => void;
+  /** Called with the requests the server created. */
+  onSent: (sent: SignatureRequestResponse[]) => void;
 }) {
   const [fetchedMembers, setMembers] = useState<OrganisationMemberResponse[] | null>(null);
   const members = organisationId ? fetchedMembers : NO_MEMBERS;
   const [selected, setSelected] = useState<number[]>([]);
   const [message, setMessage] = useState("");
   const [emailInput, setEmailInput] = useState("");
-  const [emails, setEmails] = useState<string[]>([]);
+  const [nameInput, setNameInput] = useState("");
+  // Typed emails go to the server as guests: anyone outside the organisation gets a private signing link, and an
+  // email that belongs to a member becomes a normal member request.
+  const [guests, setGuests] = useState<GuestSigner[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -407,9 +479,15 @@ function RequestPanel({
       setError("You cannot request your own signature — just sign the document.");
       return;
     }
+    if (data.pendingRequests.some((r) => r.guestEmail?.toLowerCase() === value)) {
+      setError(`${value} has already been asked to sign this document.`);
+      return;
+    }
     setError(null);
-    setEmails((prev) => (prev.includes(value) ? prev : [...prev, value]));
+    const name = nameInput.trim() || undefined;
+    setGuests((prev) => (prev.some((g) => g.email === value) ? prev : [...prev, { email: value, name }]));
     setEmailInput("");
+    setNameInput("");
   };
 
   useEffect(() => {
@@ -426,11 +504,17 @@ function RequestPanel({
     const taken = new Set<number>([
       ...data.signatures.map((s) => s.signerId),
       ...data.pendingRequests.map((r) => r.requestedUserId),
-    ]);
+    ].filter((id): id is number => id != null));
     return (members ?? []).filter(
       (m) => m.status === "ACTIVE" && !taken.has(m.userId) && m.emailAddress?.toLowerCase() !== myEmail?.toLowerCase()
     );
   }, [members, data, myEmail]);
+
+  // Emails of people already in the organisation; anyone else typed in is an outside (guest) signer.
+  const memberEmails = useMemo(
+    () => new Set((members ?? []).map((m) => m.emailAddress?.toLowerCase()).filter((e): e is string => Boolean(e))),
+    [members]
+  );
 
   const toggle = (id: number) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -439,12 +523,12 @@ function RequestPanel({
     setSubmitting(true);
     setError(null);
     try {
-      await requestEvidenceSignatures(evidenceId, {
+      const { data: sent } = await requestEvidenceSignatures(evidenceId, {
         userIds: selected,
-        emails,
+        guests,
         message: message.trim() || undefined,
       });
-      onSent();
+      onSent(sent);
     } catch (err) {
       setError(errorMessage(err, "Could not send the request."));
       setSubmitting(false);
@@ -471,10 +555,10 @@ function RequestPanel({
       ))}
 
       <div style={{ marginTop: 10 }}>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <input
             type="email"
-            style={{ ...input, flex: 1 }}
+            style={{ ...input, flex: "1 1 200px", minWidth: 0 }}
             value={emailInput}
             onChange={(e) => setEmailInput(e.target.value)}
             onKeyDown={(e) => {
@@ -483,22 +567,38 @@ function RequestPanel({
                 addEmail();
               }
             }}
-            placeholder="Or ask someone by email (must be in your organisation)"
+            placeholder="Or ask anyone by email, even outside your organisation"
+          />
+          <input
+            type="text"
+            style={{ ...input, flex: "1 1 140px", minWidth: 0 }}
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addEmail();
+              }
+            }}
+            placeholder="Their name (optional)"
+            maxLength={255}
+            aria-label="Their name (optional)"
           />
           <button type="button" style={outlineBtn} onClick={addEmail}>
             Add
           </button>
         </div>
-        {emails.length > 0 && (
+        {guests.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-            {emails.map((e) => (
+            {guests.map(({ email: e, name }) => (
               <span key={e} style={emailChip}>
-                {e}
+                {name ? `${name} · ${e}` : e}
+                {!memberEmails.has(e) && <span style={outsideTag}>Outside · signs by link</span>}
                 <button
                   type="button"
                   style={emailChipRemove}
                   aria-label={`Remove ${e}`}
-                  onClick={() => setEmails((prev) => prev.filter((x) => x !== e))}
+                  onClick={() => setGuests((prev) => prev.filter((x) => x.email !== e))}
                 >
                   ×
                 </button>
@@ -508,7 +608,14 @@ function RequestPanel({
         )}
       </div>
 
-      {(candidates.length > 0 || emails.length > 0) && (
+      {guests.some((g) => !memberEmails.has(g.email)) && (
+        <p style={hint}>
+          People outside your organisation get an email with a private link to view and sign only this document. No
+          account is needed, and the link works for 14 days.
+        </p>
+      )}
+
+      {(candidates.length > 0 || guests.length > 0) && (
         <textarea
           style={{ ...input, marginTop: 8, minHeight: 56, resize: "vertical" }}
           value={message}
@@ -526,11 +633,11 @@ function RequestPanel({
         </button>
         <button
           type="button"
-          style={{ ...primaryBtn, opacity: selected.length + emails.length > 0 && !submitting ? 1 : 0.5 }}
+          style={{ ...primaryBtn, opacity: selected.length + guests.length > 0 && !submitting ? 1 : 0.5 }}
           onClick={submit}
-          disabled={selected.length + emails.length === 0 || submitting}
+          disabled={selected.length + guests.length === 0 || submitting}
         >
-          <Send size={13} /> {submitting ? "Sending…" : `Send request${selected.length + emails.length > 1 ? "s" : ""}`}
+          <Send size={13} /> {submitting ? "Sending…" : `Send request${selected.length + guests.length > 1 ? "s" : ""}`}
         </button>
       </div>
     </div>
@@ -538,6 +645,27 @@ function RequestPanel({
 }
 
 // ── Styles ──────────────────────────────────────────────────────────
+
+const linkBtn: React.CSSProperties = {
+  marginLeft: "auto",
+  background: "none",
+  border: "none",
+  padding: 0,
+  color: "#b91c1c",
+  fontSize: 12,
+  cursor: "pointer",
+  textDecoration: "underline",
+};
+
+const outsideTag: React.CSSProperties = {
+  fontSize: 10,
+  fontWeight: 600,
+  color: "#92400e",
+  background: "#fef3c7",
+  borderRadius: 999,
+  padding: "1px 6px",
+  marginLeft: 4,
+};
 
 const section: React.CSSProperties = {
   display: "flex",
