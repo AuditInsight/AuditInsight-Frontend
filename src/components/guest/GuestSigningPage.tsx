@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Clock, FileSignature, Ban, PenLine } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, FileSignature, Ban, PenLine, Download } from "lucide-react";
 import { theme } from "@/styles/theme";
 import { signErrorMessage } from "@/components/signature/documentAccess";
 import { SignaturePlacementModal, type SigningSource } from "@/components/signature/SignaturePlacementModal";
 import { GuestCertificateSignForm } from "./GuestCertificateSignForm";
 import {
+  downloadGuestSignedCopy,
   getGuestSigning,
   getGuestSigningDocument,
   guestDecline,
@@ -28,6 +29,25 @@ export function GuestSigningPage({ token }: { token: string }) {
   const reload = () => setReloadKey((k) => k + 1);
   const [declining, setDeclining] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const [downloading, setDownloading] = useState(false);
+  const downloadSignedCopy = async () => {
+    setDownloading(true);
+    setActionError(null);
+    try {
+      const { blob, fileName } = await downloadGuestSignedCopy(token);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Could not download the signed copy.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const decline = async () => {
     if (!window.confirm("Decline to sign this document? The sender will see that you declined.")) return;
@@ -115,6 +135,14 @@ export function GuestSigningPage({ token }: { token: string }) {
               <div style={s.actions}>
                 <button type="button" style={s.primaryBtn} onClick={() => setPlacing(true)}>
                   <PenLine size={15} /> Review &amp; sign
+                </button>
+              </div>
+            )}
+
+            {view.state === "SIGNED" && (
+              <div style={s.actions}>
+                <button type="button" style={s.outlineBtn} onClick={downloadSignedCopy} disabled={downloading}>
+                  <Download size={15} /> {downloading ? "Preparing…" : "Download signed copy"}
                 </button>
               </div>
             )}
@@ -237,6 +265,19 @@ const s: Record<string, React.CSSProperties> = {
     border: "none",
     borderRadius: 8,
     padding: "10px 18px",
+    fontWeight: 600,
+    fontSize: 14,
+    cursor: "pointer",
+  },
+  outlineBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    background: "#fff",
+    color: "#1e3a8a",
+    border: "1px solid #1e3a8a",
+    borderRadius: 8,
+    padding: "9px 16px",
     fontWeight: 600,
     fontSize: 14,
     cursor: "pointer",
