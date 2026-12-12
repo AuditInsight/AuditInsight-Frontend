@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 // The sign-up page is a client component, so its metadata lives here.
 export const metadata: Metadata = {
-  title: "Sign up – Financial Evidence Management Software",
+  title: "Sign up – Financial Evidence Software",
   description:
     "Create your AuditInsight account: digital financial filing, financial evidence management, electronic signing and audit documentation in one workspace.",
   alternates: { canonical: "/sign-up" },
