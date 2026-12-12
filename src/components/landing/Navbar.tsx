@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { label: "How It Works",href: "/#how-it-works" },
   { label: "Pricing",     href: "/#pricing"      },
   { label: "Security",    href: "/#security"     },
+  { label: "Resources",   href: "/resources"     },
 ];
 
 export default function Navbar() {

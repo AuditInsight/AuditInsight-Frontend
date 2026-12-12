@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { AlertTriangle, Bell, CreditCard, FileCheck, FolderOpen, PenLine, Settings, TrendingUp, Users, type LucideIcon } from "lucide-react";
 
 const FEATURES: {
@@ -9,11 +10,14 @@ const FEATURES: {
  text: string;
  color: string;
  border: string;
+ /** Feature page with more detail. */
+ href?: string;
 }[] = [
  {
    icon: CreditCard,
    iconColor: "#1d4ed8",
    title: "Digital Document Filing",
+   href: "/features/digital-document-filing",
    text: "Digital financial filing made simple: upload financial documents once and organize them into structured folders and subfolders built around how your organization works.",
    color: "#eff6ff",
    border: "#bfdbfe",
@@ -22,6 +26,7 @@ const FEATURES: {
    icon: FolderOpen,
    iconColor: "#15803d",
    title: "Financial Evidence Management",
+   href: "/features/financial-evidence-management",
    text: "Connect invoices, receipts, approvals, contracts, and other supporting documents to the transactions they support, so every figure has its evidence.",
    color: "#f0fdf4",
    border: "#bbf7d0",
@@ -38,6 +43,7 @@ const FEATURES: {
    icon: Bell,
    iconColor: "#7e22ce",
    title: "Internal Audit Review",
+   href: "/features/internal-audit-software",
    text: "Internal audit software for the review cycle: auditors flag findings, finance teams respond and upload missing evidence, and every issue is tracked until it is resolved.",
    color: "#fdf4ff",
    border: "#e9d5ff",
@@ -54,6 +60,7 @@ const FEATURES: {
    icon: PenLine,
    iconColor: "#1e3a8a",
    title: "Electronic Signing (E-Signing)",
+   href: "/features/electronic-signing",
    text: "Sign financial documents electronically. Place your signature on the page, confirm with a one-time code sent by email, and invite people outside your organization to e-sign.",
    color: "#eef2ff",
    border: "#c7d2fe",
@@ -62,6 +69,7 @@ const FEATURES: {
    icon: FileCheck,
    iconColor: "#0f766e",
    title: "Audit Documentation",
+   href: "/features/audit-documentation-software",
    text: "Audit documentation software that keeps a history of every document — uploads, signatures, downloads and reviews — with a fingerprint (SHA-256) to prove files are unchanged.",
    color: "#f0fdfa",
    border: "#99f6e4",
@@ -123,6 +131,11 @@ export default function FeaturesGrid() {
                 </div>
                 <h3 style={s.cardTitle}>{f.title}</h3>
                 <p style={s.cardText}>{f.text}</p>
+                {f.href && (
+                  <Link href={f.href} style={s.cardLink} aria-label={`Learn more about ${f.title}`}>
+                    Learn more →
+                  </Link>
+                )}
               </div>
             );
           })}
@@ -150,6 +163,7 @@ const s: Record<string, React.CSSProperties> = {
   iconBox:   { width: 48, height: 48, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },
   cardTitle: { margin: 0, fontSize: 16, fontWeight: 700, color: "#0f172a" },
   cardText:  { margin: 0, fontSize: 14, color: "#64748b", lineHeight: 1.65 },
+  cardLink: { display: "inline-block", marginTop: 14, fontSize: 13, fontWeight: 600, color: "#1e3a8a", textDecoration: "none" },
 };
 
 
