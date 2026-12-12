@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, Clock, FileSignature, Ban, PenLine } from "l
 import { theme } from "@/styles/theme";
 import { signErrorMessage } from "@/components/signature/documentAccess";
 import { SignaturePlacementModal, type SigningSource } from "@/components/signature/SignaturePlacementModal";
+import { GuestCertificateSignForm } from "./GuestCertificateSignForm";
 import {
   getGuestSigning,
   getGuestSigningDocument,
@@ -83,6 +84,15 @@ export function GuestSigningPage({ token }: { token: string }) {
             {view.message && <blockquote style={s.message}>“{view.message}”</blockquote>}
 
             <StateNotice view={view} />
+
+            {view.state === "PENDING" && !view.placeable && (
+              <GuestCertificateSignForm
+                token={token}
+                documentName={view.documentName}
+                defaultName={view.guestName ?? ""}
+                onSigned={reload}
+              />
+            )}
 
             {view.state === "PENDING" && view.placeable && (
               <div style={s.actions}>
