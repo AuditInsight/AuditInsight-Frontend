@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { FileSignature, Upload, Search, Link2, FileX2 } from "lucide-react";
+import { FileSignature, Upload, Search, Link2, FileX2, UserPlus, Mail } from "lucide-react";
 import NGODashboardShell from "@/components/ngo/dashboard/NGODashboardShell";
 import { ProtectedRoute } from "@/components/Guards";
 import { UploadDocumentModal } from "@/components/signature/UploadDocumentModal";
 import { SignDocumentModal } from "@/components/signature/SignDocumentModal";
+import { InviteSignersModal } from "@/components/signature/InviteSignersModal";
 import PendingSignatureRequests from "@/components/signature/PendingSignatureRequests";
 import { EvidencePagination } from "@/components/mse/evidence/EvidencePagination";
 import { theme } from "@/styles/theme";
@@ -23,6 +24,8 @@ function SignatureContent() {
   const [signing, setSigning]       = useState<Evidence | null>(null);
   // True when the document was just uploaded with "Sign now": open it straight in the signing view.
   const [placeOnOpen, setPlaceOnOpen] = useState(false);
+  // Open "Invite people to sign": doc is null to pick a document in the window.
+  const [inviting, setInviting]     = useState<{ doc: Evidence | null } | null>(null);
   const [search, setSearch]         = useState("");
   const [folderFilter, setFolderFilter] = useState("All");
   const [linkFilter, setLinkFilter] = useState<LinkFilter>("all");
@@ -55,10 +58,26 @@ function SignatureContent() {
       <div style={s.header}>
         <div>
           <h1 style={s.title}>Signatures</h1>
-          <p style={s.sub}>Sign an uploaded document, or upload a new one — linked to a transaction or not — and sign it right away.</p>
+          <p style={s.sub}>Sign documents yourself, or invite people — in your organisation or outside it — to sign them.</p>
         </div>
-        <button style={s.uploadBtn} onClick={() => setUploadOpen(true)}>
-          <Upload size={14} /> Upload &amp; Sign
+        <div style={s.headerActions}>
+          <button style={s.inviteBtn} onClick={() => setInviting({ doc: null })}>
+            <UserPlus size={14} /> Invite people to sign
+          </button>
+          <button style={s.uploadBtn} onClick={() => setUploadOpen(true)}>
+            <Upload size={14} /> Upload &amp; Sign
+          </button>
+        </div>
+      </div>
+
+      <div style={s.inviteStrip}>
+        <Mail size={16} color="#1e3a8a" style={{ flexShrink: 0 }} />
+        <p style={s.inviteStripText}>
+          <strong>Need someone else&apos;s signature?</strong> Invite members of your organisation, or anyone outside it
+          by email — they get a secure link and can sign without an account.
+        </p>
+        <button style={s.inviteStripBtn} onClick={() => setInviting({ doc: null })}>
+          Invite to sign
         </button>
       </div>
 
@@ -121,9 +140,19 @@ function SignatureContent() {
                   </td>
                   <td style={s.tdMuted}>{e.uploadedAt ? new Date(e.uploadedAt).toLocaleDateString() : "—"}</td>
                   <td style={{ ...s.td, textAlign: "right" as const }}>
-                    <button style={s.signLink} onClick={() => { setPlaceOnOpen(false); setSigning(e); }}>
-                      <FileSignature size={13} /> Sign / View
-                    </button>
+                    <div style={s.rowActions}>
+                      <button
+                        style={s.inviteLink}
+                        onClick={() => setInviting({ doc: e })}
+                        title="Invite people in or outside your organisation to sign"
+                        aria-label={`Invite people to sign ${e.documentName}`}
+                      >
+                        <UserPlus size={13} /> Invite
+                      </button>
+                      <button style={s.signLink} onClick={() => { setPlaceOnOpen(false); setSigning(e); }}>
+                        <FileSignature size={13} /> Sign / View
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -153,6 +182,14 @@ function SignatureContent() {
         onClose={() => { setSigning(null); setPlaceOnOpen(false); }}
         evidence={signing}
         startPlacing={placeOnOpen}
+        onInvite={(doc) => { setSigning(null); setPlaceOnOpen(false); setInviting({ doc }); }}
+      />
+      <InviteSignersModal
+        key={inviting ? inviting.doc?.id ?? "pick" : "closed"}
+        isOpen={!!inviting}
+        onClose={() => setInviting(null)}
+        documents={documents}
+        document={inviting?.doc ?? null}
       />
     </div>
   );
@@ -173,7 +210,14 @@ const s: Record<string, React.CSSProperties> = {
   header: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" },
   title: { margin: 0, fontSize: 22, fontWeight: 700, color: "#0f172a" },
   sub: { margin: "4px 0 0", fontSize: 13.5, color: "#64748b" },
-  uploadBtn: { display: "flex", alignItems: "center", gap: 7, padding: "10px 18px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#0f3d75,#1e3a8a)", color: "#fff", cursor: "pointer", fontSize: 13.5, fontWeight: 600, fontFamily: "inherit", whiteSpace: "nowrap" as const },
+  headerActions: { display: "flex", gap: 10, flexWrap: "wrap" as const },
+  inviteBtn: { display: "flex", alignItems: "center", gap: 7, padding: "10px 18px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#0f3d75,#1e3a8a)", color: "#fff", cursor: "pointer", fontSize: 13.5, fontWeight: 600, fontFamily: "inherit", whiteSpace: "nowrap" as const },
+  inviteStrip: { display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "rgba(30,58,138,0.05)", border: "1px solid #dbeafe", flexWrap: "wrap" as const },
+  inviteStripText: { margin: 0, flex: "1 1 280px", fontSize: 13, color: "#334155", lineHeight: 1.5 },
+  inviteStripBtn: { padding: "7px 14px", borderRadius: 8, border: "1px solid #bfdbfe", background: "#fff", color: "#1e3a8a", cursor: "pointer", fontSize: 12.5, fontWeight: 600, fontFamily: "inherit", whiteSpace: "nowrap" as const },
+  rowActions: { display: "inline-flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" as const },
+  inviteLink: { display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", borderRadius: 8, border: "1px solid #bfdbfe", background: "rgba(30,58,138,0.05)", color: "#1e3a8a", cursor: "pointer", fontSize: 12.5, fontWeight: 600, fontFamily: "inherit" },
+  uploadBtn: { display: "flex", alignItems: "center", gap: 7, padding: "10px 18px", borderRadius: 10, border: "1px solid #bfdbfe", background: "#fff", color: "#1e3a8a", cursor: "pointer", fontSize: 13.5, fontWeight: 600, fontFamily: "inherit", whiteSpace: "nowrap" as const },
   filterBar: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" as const },
   searchBox: { display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 10, background: "#fff", border: "1px solid #e2e8f0", minWidth: 220, flex: "1 1 220px" },
   searchInput: { border: "none", outline: "none", background: "transparent", fontSize: 13, color: "#0f172a", fontFamily: "inherit", width: "100%" },
