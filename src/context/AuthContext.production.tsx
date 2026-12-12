@@ -8,6 +8,7 @@ import {
   useCallback,
   ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { jwtDecode } from "jwt-decode";
 import { isAxiosError } from "axios";
 import { apiClient } from "@/api/client";
@@ -74,6 +75,7 @@ function buildUserFromJwt(payload: JwtPayload & { orgType?: OrgType; donorScope?
 // ── Provider ───────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [state, setState] = useState<AuthState>({
     // Start as 'loading' to prevent flash of unauthenticated content
     status: "loading",
@@ -319,16 +321,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // ── Full-screen loader while initializing ──────────────────────
-
-  if (state.status === "loading") {
-    return <AuthLoadingScreen />;
-  }
+  // Pages always render (also on the server), so public pages reach search engines and link previews with their
+  // content. App pages wait for the login check in their own layouts; the loader covers them meanwhile.
 
   return (
     <AuthContext.Provider value={{ ...state, login, logout, completeOnboarding, completePasswordReset }}>
       {children}
+      {state.status === "loading" && !isPublicPath(pathname) && <AuthLoadingScreen />}
     </AuthContext.Provider>
   );
+}
+
+// ── Public pages ───────────────────────────────────────────────────
+
+/** Pages anyone can open without logging in; they render straight away instead of behind the loader. */
+const PUBLIC_PATHS = ["/", "/log-in", "/sign-up", "/forgot-password", "/verify-otp"];
+
+export function isPublicPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/sign/");
 }
 
 // ── Loading screen ─────────────────────────────────────────────────
