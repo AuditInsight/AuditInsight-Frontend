@@ -175,6 +175,7 @@ function SignatureContent() {
         onClose={() => setUploadOpen(false)}
         onSave={(saved) => { saveEvidence(saved); setUploadOpen(false); setPage(1); }}
         onPlaceSignature={(saved) => { setPlaceOnOpen(true); setSigning(saved); }}
+        onInvite={(saved) => setInviting({ doc: saved })}
       />
       <SignDocumentModal
         key={signing?.id ?? "none"}
