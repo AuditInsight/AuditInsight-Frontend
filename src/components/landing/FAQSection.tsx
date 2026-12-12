@@ -1,5 +1,7 @@
 "use client";
 
+import { JsonLd } from "@/components/seo/JsonLd";
+
 const faqs = [
  {
    q: "What is AuditInsight?",
@@ -54,10 +56,7 @@ export default function FAQSection() {
       `}</style>
       <div style={s.inner}>
         <h2 className="faq-title" style={s.title}>Frequently Asked Questions</h2>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
-        />
+        <JsonLd data={faqJsonLd} />
         <div style={s.list}>
           {faqs.map((faq) => (
             <div key={faq.q} style={s.item}>

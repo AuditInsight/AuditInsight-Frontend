@@ -1,3 +1,4 @@
+import { JsonLd } from "./JsonLd";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/constants/site";
 import { SOCIAL_PROFILES } from "@/constants/socialProfiles";
 
@@ -49,11 +50,5 @@ export function OrganizationJsonLd() {
       },
     ],
   };
-  return (
-    <script
-      type="application/ld+json"
-      // JSON.stringify output only contains our own constants; escape "<" so it can never close the script tag.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
-    />
-  );
+  return <JsonLd data={data} />;
 }
