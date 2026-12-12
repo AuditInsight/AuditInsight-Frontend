@@ -36,11 +36,11 @@ export default function CTASection() {
              </div>
            </div>
            <h2 className="cta-title" style={s.title}>
-             Stop Searching, Start Organisation
+             Stop Searching, Start Organising
            </h2>
            <p style={s.sub}>
-             Your Financial Records Are Already Valuable. Make Them Easier To
-             Manage
+             Your financial records are already valuable. Digital document filing,
+             e-signing and audit documentation make them easier to manage.
            </p>
            <div className="cta-actions">
              <Link href="/sign-up" style={{ textDecoration: "none" }}>

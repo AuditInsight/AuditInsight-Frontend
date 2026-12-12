@@ -53,8 +53,8 @@ export default function Footer() {
               <span style={s.logoText}>AuditInsight</span>
             </div>
             <p style={s.brandDesc}>
-              The modern audit and compliance operating system for finance teams.
-              Built for accuracy, transparency, and trust.
+              Financial evidence management software for digital document filing,
+              electronic signing and audit documentation. Built for accuracy, transparency, and trust.
             </p>
             <nav aria-label="AuditInsight on social media" style={s.socialRow}>
               {SOCIAL_PROFILES.map((p) => (

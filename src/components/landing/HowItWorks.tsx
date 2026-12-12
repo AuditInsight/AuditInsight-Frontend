@@ -4,7 +4,7 @@ import { BarChart3, CheckCircle, Paperclip, Search, Sparkles, Wallet, type Lucid
 
 const STEPS: { n: string; icon: LucideIcon; title: string; desc: string }[] = [
   { n: "01", icon: Wallet,      title: "Accountant Logs Transactions", desc: "Daily financial entries are added with chart of accounts, amounts, and payment methods." },
-  { n: "02", icon: Paperclip,   title: "Evidence is Uploaded",         desc: "Invoices, receipts, and contracts are linked directly to each transaction." },
+  { n: "02", icon: Paperclip,   title: "Evidence is Uploaded",         desc: "Invoices, receipts, and contracts are filed digitally and linked directly to each transaction as financial evidence." },
   { n: "03", icon: Sparkles,    title: "AI Risk Engine Runs",          desc: "The system auto-flags duplicates, round numbers, after-hours activity, and missing docs." },
   { n: "04", icon: Search,      title: "Auditor Reviews & Flags",      desc: "Auditors inspect the trail, raise issues with severity levels, and notify accountants." },
   { n: "05", icon: CheckCircle, title: "Accountant Resolves Issues",   desc: "Accountants upload corrections and notes, clearing the review queue." },
@@ -35,7 +35,7 @@ export default function HowItWorks() {
       <div style={s.inner}>
         <div style={s.head}>
           <p style={s.eyebrow}>How It Works</p>
-          <h2 className="hiw-title" style={s.title}>From transaction to audit report in 6 steps</h2>
+          <h2 className="hiw-title" style={s.title}>From digital filing to audit report in 6 steps</h2>
         </div>
         <div className="hiw-grid">
           {STEPS.map((step, i) => {
