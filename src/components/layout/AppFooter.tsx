@@ -1,5 +1,7 @@
 "use client";
 
+import { SOCIAL_PROFILES } from "@/constants/socialProfiles";
+import { SocialIcon } from "@/components/landing/SocialIcon";
 
 export default function AppFooter() {
   const year = new Date().getFullYear();
@@ -25,6 +27,24 @@ export default function AppFooter() {
             </span>
           ))}
         </div>
+
+        <nav aria-label="AuditInsight on social media" style={s.socials}>
+          {SOCIAL_PROFILES.map((p) => (
+            <a
+              key={p.network}
+              href={p.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`AuditInsight on ${p.label}`}
+              aria-label={`AuditInsight on ${p.label} (opens in a new tab)`}
+              style={s.social}
+              onMouseEnter={(e) => Object.assign(e.currentTarget.style, { color: "#1e3a8a" })}
+              onMouseLeave={(e) => Object.assign(e.currentTarget.style, { color: "#94a3b8" })}
+            >
+              <SocialIcon network={p.network} size={15} />
+            </a>
+          ))}
+        </nav>
 
         <div style={s.badges} className="footer-badges-responsive">
           {["SOC 2", "GDPR", "AES-256"].map((b) => (
@@ -57,6 +77,8 @@ const s: Record<string, React.CSSProperties> = {
   right:    { display: "flex", alignItems: "center", gap: 0 },
   link:     { fontSize: 12, color: "#94a3b8", textDecoration: "none", fontWeight: 500, transition: "color 0.15s" },
   sep:      { color: "#e2e8f0", fontSize: 12 },
+  socials:  { display: "flex", alignItems: "center", gap: 12 },
+  social:   { color: "#94a3b8", display: "flex", transition: "color 0.15s" },
   badges:   { display: "flex", gap: 6 },
   badge: {
     fontSize: 10, fontWeight: 600,
