@@ -3,6 +3,7 @@ import { AuthProvider } from "@/context/AuthContext.production";
 import type { Metadata } from "next";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/constants/site";
 import { Colors } from "@/styles/colors";
+import { OrganizationJsonLd } from "@/components/seo/OrganizationJsonLd";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -46,6 +47,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* Outside AuthProvider, so it is in the server HTML even while the app is still loading. */}
+        <OrganizationJsonLd />
       </head>
       <body
         suppressHydrationWarning
