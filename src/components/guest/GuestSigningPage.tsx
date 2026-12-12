@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, Clock, FileSignature, Ban } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, CheckCircle2, Clock, FileSignature, Ban, PenLine } from "lucide-react";
 import { theme } from "@/styles/theme";
 import { signErrorMessage } from "@/components/signature/documentAccess";
-import { getGuestSigning, type GuestSigningView, type GuestLinkState } from "@/utils/guestSigningApi";
+import { SignaturePlacementModal, type SigningSource } from "@/components/signature/SignaturePlacementModal";
+import {
+  getGuestSigning,
+  getGuestSigningDocument,
+  guestSign,
+  requestGuestSigningCode,
+  type GuestSigningView,
+  type GuestLinkState,
+} from "@/utils/guestSigningApi";
 
 /**
  * The page a person outside the organisation lands on from their signing email. They see only this one document:
@@ -13,6 +21,19 @@ import { getGuestSigning, type GuestSigningView, type GuestLinkState } from "@/u
 export function GuestSigningPage({ token }: { token: string }) {
   const [view, setView] = useState<GuestSigningView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [placing, setPlacing] = useState(false);
+  const reload = () => setReloadKey((k) => k + 1);
+
+  // Everything the shared signing view needs, pointed at this link instead of a logged-in member.
+  const source = useMemo<SigningSource>(
+    () => ({
+      loadDocument: () => getGuestSigningDocument(token),
+      requestCode: () => requestGuestSigningCode(token),
+      sign: (payload) => guestSign(token, payload),
+    }),
+    [token]
+  );
 
   useEffect(() => {
     let active = true;
@@ -22,7 +43,7 @@ export function GuestSigningPage({ token }: { token: string }) {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, reloadKey]);
 
   return (
     <main style={s.page}>
@@ -62,9 +83,30 @@ export function GuestSigningPage({ token }: { token: string }) {
             {view.message && <blockquote style={s.message}>“{view.message}”</blockquote>}
 
             <StateNotice view={view} />
+
+            {view.state === "PENDING" && view.placeable && (
+              <div style={s.actions}>
+                <button type="button" style={s.primaryBtn} onClick={() => setPlacing(true)}>
+                  <PenLine size={15} /> Review &amp; sign
+                </button>
+              </div>
+            )}
           </>
         )}
       </section>
+
+      {view && placing && (
+        <SignaturePlacementModal
+          evidence={{ id: token, documentName: view.documentName }}
+          defaultFullName={view.guestName ?? ""}
+          source={source}
+          onClose={() => setPlacing(false)}
+          onSigned={() => {
+            setPlacing(false);
+            reload();
+          }}
+        />
+      )}
 
       <p style={s.footer}>
         Only you can use this link. AuditInsight records when and from where each document is signed.
@@ -147,5 +189,19 @@ const s: Record<string, React.CSSProperties> = {
   notice: { display: "flex", gap: 12, alignItems: "flex-start" },
   noticeTitle: { fontWeight: 600, fontSize: 15, color: theme.colors.textPrimary, marginBottom: 2 },
   pendingNote: { display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#92400e" },
+  actions: { display: "flex", gap: 10, flexWrap: "wrap" },
+  primaryBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    background: "#1e3a8a",
+    color: "#fff",
+    border: "none",
+    borderRadius: 8,
+    padding: "10px 18px",
+    fontWeight: 600,
+    fontSize: 14,
+    cursor: "pointer",
+  },
   footer: { maxWidth: 560, textAlign: "center", fontSize: 12, color: theme.colors.textMuted },
 };
