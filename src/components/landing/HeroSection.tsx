@@ -44,7 +44,7 @@ export default function HeroSection() {
         <div style={s.left}>
           <div style={s.badge}>
             <span style={s.badgeDot} />
-            AI-Powered Audit Intelligence Platform
+            Financial Evidence Management Software
           </div>
 
           <h1 className="hero-title">
@@ -75,8 +75,9 @@ export default function HeroSection() {
 
           <p style={{ ...s.desc, fontWeight: 700 }}>
             AuditInsight gives your organization one structured digital
-            workspace to upload, organize, access, and manage financial
-            documents and audit evidence—all year round.
+            workspace for digital document filing, financial evidence
+            management and electronic signing — so your financial documents
+            and audit evidence are organized and ready all year round.
           </p>
 
           <div className="hero-actions">
@@ -92,9 +93,9 @@ export default function HeroSection() {
 
           <div className="hero-stats">
             {[
-              "Upload once, access anytime",
-              "Structured folders and subfolders",
-              "Reduce printing and duplicate work",
+              "Digital document filing in folders and subfolders",
+              "E-signing with email verification",
+              "Audit documentation in one place",
             ].map((item) => (
               <div key={item} style={s.stat}>
                 <span style={s.statVal}>✓</span>
