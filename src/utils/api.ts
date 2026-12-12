@@ -213,7 +213,8 @@ export const updateEvidence = (
 export interface SignatureResponse {
   id: string;
   evidenceId: string;
-  signerId: number;
+  /** Null for a guest (someone outside the organisation who signed from an emailed link). */
+  signerId: number | null;
   signerName: string;
   signerTitle?: string | null;
   typedName?: string | null;
@@ -221,6 +222,9 @@ export interface SignatureResponse {
   signedAt: string;
   /** true when someone asked this person to sign; false when they signed on their own */
   requested: boolean;
+  /** true when the signer is outside the organisation (signed from a guest link). */
+  guest?: boolean;
+  signerEmail?: string | null;
 }
 
 export interface SignatureRequestResponse {
@@ -230,12 +234,18 @@ export interface SignatureRequestResponse {
   organisationId: string;
   requestedBy: number;
   requestedByName: string;
-  requestedUserId: number;
+  /** Null for a guest request (someone outside the organisation). */
+  requestedUserId: number | null;
   requestedUserName: string;
   message?: string | null;
-  status: "PENDING" | "SIGNED" | "DECLINED";
+  status: "PENDING" | "SIGNED" | "DECLINED" | "CANCELLED";
   createdAt: string;
   respondedAt?: string | null;
+  /** Guest requests: sent by email as a private signing link, no account needed. */
+  guest?: boolean;
+  guestEmail?: string | null;
+  /** When a guest's signing link stops working. */
+  expiresAt?: string | null;
 }
 
 export interface EvidenceSignaturesResponse {

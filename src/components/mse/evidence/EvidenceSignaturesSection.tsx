@@ -426,7 +426,7 @@ function RequestPanel({
     const taken = new Set<number>([
       ...data.signatures.map((s) => s.signerId),
       ...data.pendingRequests.map((r) => r.requestedUserId),
-    ]);
+    ].filter((id): id is number => id != null));
     return (members ?? []).filter(
       (m) => m.status === "ACTIVE" && !taken.has(m.userId) && m.emailAddress?.toLowerCase() !== myEmail?.toLowerCase()
     );
