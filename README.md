@@ -36,6 +36,7 @@ Type-check with `npx tsc --noEmit`.
 | `NEXT_PUBLIC_API_URL` | **yes** | Backend base URL **including `/api`**, e.g. `https://api.auditinsight.tech/api` in production or `http://localhost:8080/api` locally. The app throws at startup if it's missing. |
 | `NEXT_PUBLIC_DEV_AUTH` | no | `true` turns on the development login bypass (dummy accounts in `src/utils/devAuth.ts`) and the NGO role switcher. **Never set it in production.** |
 | `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` | no | Only used by the dormant card-input component. |
+| `NEXT_PUBLIC_SITE_URL` | no | Public site address used for canonical links, the sitemap, share images and structured data. Defaults to `https://www.auditinsight.tech`. |
 
 `NEXT_PUBLIC_*` values are baked into the build, so after changing one in Vercel you must **redeploy without the build cache**.
 
@@ -98,6 +99,13 @@ Approves auditors, manages organisations, users and plans, and lists every payme
 
 ### Account
 Forgot password (`/forgot-password`) emails a reset code from `POST /auth/forgot-password`, then sets the new password. Password fields have a show/hide eye button.
+
+### SEO and social media
+- **Social profiles** (LinkedIn, Facebook, Instagram, TikTok, YouTube) are listed once in `src/constants/socialProfiles.ts`. The landing page footer, the app footer and the structured data all use that list.
+- **Metadata** (title template, description, Open Graph, Twitter) is set with the Next.js Metadata API in `src/app/layout.tsx`. The site address comes from `src/constants/site.ts` (`NEXT_PUBLIC_SITE_URL`, default `https://www.auditinsight.tech`). Don't use `next/head`: it does nothing in the App Router.
+- **Structured data:** schema.org `Organization` + `WebSite` JSON-LD with `sameAs` set to the social profiles (`src/components/seo/OrganizationJsonLd.tsx`).
+- **`/robots.txt`, `/sitemap.xml`** and the share image (`/opengraph-image`, a generated 1200×630 PNG) come from `src/app/robots.ts`, `sitemap.ts` and `opengraph-image.tsx`. The logged-in app and `/sign/` guest links are excluded from crawling.
+- **Server rendering:** public pages (`/`, `/log-in`, `/sign-up`, `/forgot-password`, `/verify-otp`, `/sign/*`) render in the server HTML. App pages show the loading overlay until the login check is done (see `isPublicPath` in `AuthContext.production.tsx`).
 
 ## Deployment
 

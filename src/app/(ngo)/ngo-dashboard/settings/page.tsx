@@ -9,7 +9,6 @@ import { ProtectedRoute } from "@/components/Guards";
 import { useSettings } from "@/hooks/useSettings";
 import InviteUserModal from "@/components/mse/settings/users/InviteUserModal"; // Re‑use MSE modal (dynamic role labels)
 import NGOUsersTable from "@/components/ngo/settings/users/NGOUsersTable";
-import SEO from "@/components/seo/SEO";
 import { theme } from "@/styles/theme";
 import { User, Lock, Bell, Building2, Users, Eye, EyeOff, CreditCard } from "lucide-react";
 import NGOPageHeader from "@/components/ngo/dashboard/NGOPageHeader";
@@ -157,7 +156,6 @@ function SettingsContent() {
 
   return (
     <>
-    <SEO title="NGO Settings" description="Manage organisation profile, notifications and team members for your NGO." />
     <div style={{ display: "flex", flexDirection: "column", gap: theme.spacing.xl }}>
       <NGOPageHeader title="Settings" subtitle="Manage your organisation profile, preferences, and security." />
       <style>{`

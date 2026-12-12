@@ -7,7 +7,7 @@ import type { Metadata } from "next";
  * to other sites in the Referer header.
  */
 export const metadata: Metadata = {
-  title: "Sign a document · AuditInsight",
+  title: "Sign a document",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
