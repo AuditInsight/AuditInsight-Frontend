@@ -4,7 +4,7 @@ import { SOCIAL_PROFILES } from "@/constants/socialProfiles";
 import { SocialIcon } from "./SocialIcon";
 
 const LINKS = {
-  Product:  [{ label: "Features", href: "#features" }, { label: "How It Works", href: "#how-it-works" }, { label: "Pricing", href: "#pricing" }, { label: "Security", href: "#security" }, { label: "Changelog", href: "#" }],
+  Product:  [{ label: "Features", href: "/#features" }, { label: "How It Works", href: "/#how-it-works" }, { label: "Pricing", href: "/#pricing" }, { label: "Security", href: "/#security" }, { label: "Changelog", href: "#" }],
   Platform: [{ label: "Dashboard", href: "/dashboard" }, { label: "Transactions", href: "/transactions" }, { label: "Evidence Vault", href: "/evidence" }, { label: "Review Queue", href: "/review-queue" }, { label: "Reports", href: "/reports" }],
   Company:  [{ label: "About", href: "#" }, { label: "Blog", href: "#" }, { label: "Careers", href: "#" }, { label: "Contact", href: "#" }, { label: "Status", href: "#" }],
   Legal:    [{ label: "Privacy Policy", href: "#" }, { label: "Terms of Service", href: "#" }, { label: "Cookie Policy", href: "#" }, { label: "Data Processing", href: "#" }, { label: "Security Disclosures", href: "#" }],

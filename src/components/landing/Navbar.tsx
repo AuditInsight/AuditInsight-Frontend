@@ -6,10 +6,10 @@ import { useState, useEffect } from "react";
 import { Shield, Menu, X } from "lucide-react";
 
 const NAV_LINKS = [
-  { label: "Features",    href: "#features"    },
-  { label: "How It Works",href: "#how-it-works" },
-  { label: "Pricing",     href: "#pricing"      },
-  { label: "Security",    href: "#security"     },
+  { label: "Features",    href: "/#features"    },
+  { label: "How It Works",href: "/#how-it-works" },
+  { label: "Pricing",     href: "/#pricing"      },
+  { label: "Security",    href: "/#security"     },
 ];
 
 export default function Navbar() {
