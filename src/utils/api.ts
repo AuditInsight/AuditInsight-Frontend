@@ -494,6 +494,10 @@ export const getPendingSignatureRequests = () =>
 export const declineSignatureRequest = (requestId: string) =>
   apiClient.post<SignatureRequestResponse>(`/signature-requests/${requestId}/decline`);
 
+/** Withdraws a pending request (the sender or the organisation owner). A guest's link stops working. */
+export const cancelSignatureRequest = (requestId: string) =>
+  apiClient.post<SignatureRequestResponse>(`/signature-requests/${requestId}/cancel`);
+
 /* =========================
    ORGANISATION TYPES
 ========================= */
