@@ -17,6 +17,7 @@ import {
   signEvidence,
   EvidenceSignaturesResponse,
   OrganisationMemberResponse,
+  SignatureRequestResponse,
   type GuestSigner,
 } from "@/utils/api";
 
@@ -88,6 +89,7 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
   };
 
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [sentNote, setSentNote] = useState<string | null>(null);
   const handleCancelRequest = async (requestId: string, who: string) => {
     if (!window.confirm(`Cancel the signature request to ${who}? Their link will stop working.`)) return;
     setCancelling(requestId);
@@ -201,6 +203,12 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
         </div>
       )}
 
+      {sentNote && panel === "none" && (
+        <span style={signedNote}>
+          <Check size={13} /> {sentNote}
+        </span>
+      )}
+
       {data && panel === "none" && (
         <div style={actions}>
           {data.signedByMe ? (
@@ -210,7 +218,14 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
               <PenLine size={13} /> Sign this document
             </button>
           )}
-          <button type="button" style={outlineBtn} onClick={() => setPanel("request")}>
+          <button
+            type="button"
+            style={outlineBtn}
+            onClick={() => {
+              setSentNote(null);
+              setPanel("request");
+            }}
+          >
             <UserPlus size={13} /> Ask others to sign
           </button>
         </div>
@@ -242,7 +257,17 @@ export function EvidenceSignaturesSection({ evidenceId, evidenceDocument, onChan
           myEmail={user?.email}
           data={data}
           onCancel={() => setPanel("none")}
-          onSent={afterChange}
+          onSent={(sent) => {
+            const outside = sent.filter((r) => r.guest).map((r) => r.guestEmail).filter(Boolean);
+            setSentNote(
+              outside.length > 0
+                ? `Signing link emailed to ${outside.join(", ")}.`
+                : sent.length > 0
+                  ? "Request sent."
+                  : null
+            );
+            void afterChange();
+          }}
         />
       )}
     </div>
@@ -428,7 +453,8 @@ function RequestPanel({
   myEmail?: string;
   data: EvidenceSignaturesResponse;
   onCancel: () => void;
-  onSent: () => void;
+  /** Called with the requests the server created. */
+  onSent: (sent: SignatureRequestResponse[]) => void;
 }) {
   const [fetchedMembers, setMembers] = useState<OrganisationMemberResponse[] | null>(null);
   const members = organisationId ? fetchedMembers : NO_MEMBERS;
@@ -497,12 +523,12 @@ function RequestPanel({
     setSubmitting(true);
     setError(null);
     try {
-      await requestEvidenceSignatures(evidenceId, {
+      const { data: sent } = await requestEvidenceSignatures(evidenceId, {
         userIds: selected,
         guests,
         message: message.trim() || undefined,
       });
-      onSent();
+      onSent(sent);
     } catch (err) {
       setError(errorMessage(err, "Could not send the request."));
       setSubmitting(false);
