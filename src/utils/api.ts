@@ -328,9 +328,15 @@ export const getSigningBase = async (
   }
 };
 
+/** Someone outside the organisation, asked to sign through a private emailed link (no account needed). */
+export interface GuestSigner {
+  email: string;
+  name?: string;
+}
+
 export const requestEvidenceSignatures = (
   evidenceId: string,
-  data: { userIds?: number[]; emails?: string[]; message?: string }
+  data: { userIds?: number[]; emails?: string[]; guests?: GuestSigner[]; message?: string }
 ) => apiClient.post<SignatureRequestResponse[]>(`/evidence/${evidenceId}/signature-requests`, data);
 
 /** Which stored signed version a file is; the same version always has the same bytes and SHA-256. */
